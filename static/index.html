@@ -932,7 +932,7 @@
 </div>
 
 <script type="module">
-  import { esc, fmtNum, fmtDelta, downloadCSV, exportJSON, exportChartPNG, renderSkeleton, renderLineChart, renderBarChart, renderFunnelChart, renderDonut, renderScoreRing, renderBarList, showToast, getHelmLang, setHelmLang, isEn, tr, translateZhToEn } from './omni-charts.js';
+  import { esc, fmtNum, fmtMoney, currSymbol, USD_FX_RATE, fmtDelta, downloadCSV, exportJSON, exportChartPNG, renderSkeleton, renderLineChart, renderBarChart, renderFunnelChart, renderDonut, renderScoreRing, renderBarList, showToast, getHelmLang, setHelmLang, isEn, tr, translateZhToEn } from './omni-charts.js';
 
   // --- Shell Bilingual ZH / EN Engine (Lossless WeakMap Restoration + Instant Re-render) ---
   const SHELL_ZH_EN = [
@@ -1012,7 +1012,11 @@
     ['键盘快捷键速查表 (Linear-Grade Ergonomics)', 'Keyboard Shortcuts (Linear-Grade Ergonomics)'],
     ['纬舵 v3.0 · via54MCG', 'Helm v3.0 · via54MCG'],
     ['来自官网表单、社媒评论区与电商买家问答的实时商机。', 'Live high-intent inquiries from site forms, social comments & e-com Q&A.'],
-    ['包含独立站订单 Webhook 实时订单与国内/跨境/O2O 卖家后台同步成交额。', 'Includes live DTC order webhooks and CN / Cross-Border / O2O seller syncs.'],
+    ['包含独立站 Order Webhook 实时订单与国内/跨境/O2O 卖家后台同步成交额。', 'Includes live DTC Order Webhook streams and CN / Cross-Border / O2O seller syncs.'],
+    ['包含独立站订单 Webhook 实时订单与国内/跨境/O2O 卖家后台同步成交额。', 'Includes live DTC Order Webhook streams and CN / Cross-Border / O2O seller syncs.'],
+    ['全电商 GMV (¥)', 'Omni E-Com GMV ($)'],
+    ['归因营收 (¥)', 'Attributed Revenue ($)'],
+    ['GMV ¥', 'GMV $'],
     ['可立即巡检并确认多平台分发工单进度。', 'Review and confirm multi-platform dispatch tickets immediately.'],
     ['支持切换维度、折线/柱状与累计', 'switch metric, Line/Bar & Cumulative'],
     ['26 引擎 AI 引用与衰减', '26-Engine Citations & Decay'],
@@ -1198,12 +1202,17 @@
 
   function translateShellText(raw) {
     if (!raw || typeof raw !== 'string') return raw;
-    if (!/[\u4e00-\u9fff]/.test(raw)) return raw;
-    // Dynamic regex phrases first (before shorter token replacements fragment them!)
+    const hasZh = /[\u4e00-\u9fff]/.test(raw);
+    const hasYen = raw.includes('¥');
+    if (!hasZh && !hasYen) return raw;
+    // Dynamic regex phrases first (including RMB ¥ -> USD $ conversion at 1 USD = 7.20 CNY)
     let out = raw
       .replace(/(\d+)\s*条高意向\s*HOT\s*线索待销售跟进/g, '$1 HOT leads awaiting sales follow-up')
-      .replace(/包含独立站订单\s*Webhook\s*实时订单与国内\/跨境\/O2O\s*卖家后台同步成交额[。.]?/g, 'Includes live DTC order webhooks and CN / Cross-Border / O2O seller syncs.')
-      .replace(/全电商已汇总\s*¥([\d,]+)\s*成交\s*GMV（(\d+)\s*平台）/g, 'Omni E-Com GMV reached ¥$1 ($2 channels)')
+      .replace(/包含独立站\s*(?:Order|订单)\s*Webhook\s*实时订单与国内\/跨境\/O2O\s*卖家后台同步成交额[。.]?/g, 'Includes live DTC Order Webhook streams and CN / Cross-Border / O2O seller syncs.')
+      .replace(/全电商已汇总\s*¥([\d,]+)\s*成交\s*GMV（(\d+)\s*平台）/g, (_, amt, n) => {
+        const usd = Math.round(Number(amt.replace(/,/g, '')) / USD_FX_RATE).toLocaleString('en-US');
+        return `Omni E-Com GMV reached $${usd} (${n} channels)`;
+      })
       .replace(/内容团队有\s*(\d+)\s*条待确认\s*L2\s*发布工单/g, '$1 pending L2 browser-handoff publish tickets')
       .replace(/近\s*(\d+)\s*天全渠道归因趋势（([^）]+)）/g, 'Last $1d omni-channel attribution trend ($2)')
       .replace(/已确认\s*(\d+)\s*次\s*AI\s*搜索引用/g, '$1 verified AI search citations')
@@ -1249,7 +1258,7 @@
         const cur = node.nodeValue || '';
         if (!cur.trim()) continue;
         if (lang === 'en') {
-          if (!_shellOrigText.has(node) && /[\u4e00-\u9fff]/.test(cur)) _shellOrigText.set(node, cur);
+          if (!_shellOrigText.has(node) && (/[\u4e00-\u9fff]/.test(cur) || cur.includes('¥'))) _shellOrigText.set(node, cur);
           const src = _shellOrigText.get(node) || cur;
           const next = translateShellText(src);
           if (next !== cur) node.nodeValue = next;
@@ -2146,6 +2155,7 @@
     renderOverviewChannelsAndBots();
     loadOverviewMcgStrip(bqFirst);
     renderAttrTable();
+    if (state.lang === 'en') applyShellDomI18n('en');
   }
 
   // --- Multi-Dimensional Interactive Analytics Dashboard (pane-analytics) ---
@@ -3908,11 +3918,7 @@
     syncIframe();
     // Re-render SVG charts & active pane cleanly so axis units (M/K vs 万/亿) & legends switch instantaneously
     if (!document.getElementById('pane-overview').classList.contains('hidden') && state.overview) {
-      renderOverviewChart();
-      renderOverviewBrandBar();
-      renderOverviewChannelsAndBots();
-      renderAttrTable();
-      applyShellDomI18n(state.lang);
+      loadOverview();
     } else if (!document.getElementById('pane-analytics').classList.contains('hidden') && state.analyticsData) {
       renderAnalyticsTrend();
       renderAnalyticsBrandComparison();
@@ -3920,6 +3926,8 @@
       renderAnalyticsBreakdown();
       renderAnalyticsLeads();
       applyShellDomI18n(state.lang);
+    } else if (!document.getElementById('pane-role-home').classList.contains('hidden')) {
+      loadRoleHome();
     }
     if (!silent) showToast(state.lang === 'en' ? 'Switched to English' : '已切换为简体中文');
   }

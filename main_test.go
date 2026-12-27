@@ -821,4 +821,7 @@ func TestDemoModeSandboxGuard(t *testing.T) {
 	if !strings.Contains(enStr, "Next 7-Day Strategic Growth") {
 		t.Fatalf("expected English 7-day action plan in EN report")
 	}
+	if strings.Contains(enStr, "¥") || !strings.Contains(enStr, "$") {
+		t.Fatalf("expected English executive report to display USD ($) with zero ¥ symbols")
+	}
 }

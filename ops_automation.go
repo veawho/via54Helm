@@ -479,6 +479,16 @@ func (h *HubServer) ListBackupSnapshots() []map[string]interface{} {
 
 // --- Executive Weekly Report Generator (Markdown / Printable HTML-PDF) ---
 
+const reportUSDFXRate = 7.20
+
+func fmtMoneyReport(v interface{}, isEN bool) string {
+	val := toFloat64(v)
+	if isEN {
+		return "$" + fmtCommaInt(val/reportUSDFXRate)
+	}
+	return "¥" + fmtCommaInt(val)
+}
+
 func (h *HubServer) GenerateExecutiveReport(days int, brandID, format string) (string, string) {
 	return h.GenerateExecutiveReportWithLang(days, brandID, format, "zh")
 }
@@ -570,9 +580,9 @@ func (h *HubServer) GenerateExecutiveReportWithLang(days int, brandID, format, l
 		md.WriteString(fmt.Sprintf("| Content Assets | %v | %v published |\n", kpis["contents"], kpis["published_content"]))
 		md.WriteString(fmt.Sprintf("| Social Reach | %v | Likes %v · Comments %v |\n", kpis["platform_views"], kpis["platform_likes"], kpis["platform_comments"]))
 		md.WriteString(fmt.Sprintf("| Verified Human Visits | %v | %v unique IPs (bots filtered) |\n", kpis["visits"], kpis["unique_ips"]))
-		md.WriteString(fmt.Sprintf("| Omni E-Commerce GMV | ¥%.0f | %v orders · %v tracked SKUs |\n", toFloat64(kpis["ecom_gmv_rmb"]), kpis["ecom_orders"], kpis["ecom_pages_count"]))
+		md.WriteString(fmt.Sprintf("| Omni E-Commerce GMV | %s | %v orders · %v tracked SKUs (FX 1 USD = %.2f CNY) |\n", fmtMoneyReport(kpis["ecom_gmv_rmb"], true), kpis["ecom_orders"], kpis["ecom_pages_count"], reportUSDFXRate))
 		md.WriteString(fmt.Sprintf("| AI Crawls / Verified Citations | %v / %v | GEO Health %v/100 |\n", kpis["ai_crawls"], kpis["geo_cited"], health["geo_score"]))
-		md.WriteString(fmt.Sprintf("| Attributed Leads / Revenue | %v (%v HOT) / ¥%.0f | %v deals · Conversion Health %v/100 |\n\n", kpis["leads"], kpis["hot_leads"], toFloat64(kpis["revenue_rmb"]), kpis["conversions"], health["conversion_health"]))
+		md.WriteString(fmt.Sprintf("| Attributed Leads / Revenue | %v (%v HOT) / %s | %v deals · Conversion Health %v/100 |\n\n", kpis["leads"], kpis["hot_leads"], fmtMoneyReport(kpis["revenue_rmb"], true), kpis["conversions"], health["conversion_health"]))
 		md.WriteString("## 2. Channel Contribution Ranking\n\n| Channel | Views | Visits | Leads | Events |\n| :--- | ---: | ---: | ---: | ---: |\n")
 		for i, c := range byChan {
 			if i >= 12 {
@@ -580,12 +590,12 @@ func (h *HubServer) GenerateExecutiveReportWithLang(days int, brandID, format, l
 			}
 			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | %v |\n", c["channel"], c["views"], c["visits"], c["leads"], c["hits"]))
 		}
-		md.WriteString("\n## 3. Top Content Attribution Ledger (Top 15)\n\n| Title | Visits | AI Citations | Leads | Revenue |\n| :--- | ---: | ---: | ---: | ---: |\n")
+		md.WriteString("\n## 3. Top Content Attribution Ledger (Top 15)\n\n| Title | Visits | AI Citations | Leads | Revenue (USD) |\n| :--- | ---: | ---: | ---: | ---: |\n")
 		for i, it := range topItems {
 			if i >= 15 {
 				break
 			}
-			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | ¥%.0f |\n", it["title"], it["visits"], it["geo_cited_count"], it["leads"], toFloat64(it["revenue_rmb"])))
+			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | %s |\n", it["title"], it["visits"], it["geo_cited_count"], it["leads"], fmtMoneyReport(it["revenue_rmb"], true)))
 		}
 		md.WriteString("\n---\n*Generated automatically by via54Helm v3.0 · via54MCG Core v1.0 Attribution Event Spine.*\n")
 	} else {
@@ -836,9 +846,9 @@ func (h *HubServer) renderVisualExecutiveReportHTML(
 		if i >= 12 {
 			break
 		}
-		itemRows.WriteString(fmt.Sprintf(`<tr><td>%d</td><td>%s</td><td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td class="num"><strong>¥%s</strong></td></tr>`,
+		itemRows.WriteString(fmt.Sprintf(`<tr><td>%d</td><td>%s</td><td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td class="num"><strong>%s</strong></td></tr>`,
 			i+1, html.EscapeString(truncateRunes(fmt.Sprint(it["title"]), 48)),
-			fmtCommaInt(it["visits"]), fmtCommaInt(it["geo_cited_count"]), fmtCommaInt(it["leads"]), fmtCommaInt(it["revenue_rmb"])))
+			fmtCommaInt(it["visits"]), fmtCommaInt(it["geo_cited_count"]), fmtCommaInt(it["leads"]), fmtMoneyReport(it["revenue_rmb"], isEN)))
 	}
 	if itemRows.Len() == 0 {
 		itemRows.WriteString(fmt.Sprintf(`<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">%s</td></tr>`, tr("暂无内容归因明细", "No content attribution rows yet")))
@@ -932,11 +942,11 @@ td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
 
   <div class="kpi-grid">
     <div class="kpi"><div class="kpi-l"><span>%s</span><span class="pill info">%s</span></div><div class="kpi-v">%s</div><div class="kpi-f">%s %s</div></div>
-    <div class="kpi"><div class="kpi-l"><span>%s</span><span class="pill ok">%s</span></div><div class="kpi-v">¥%s</div><div class="kpi-f">%s %s · %s %s</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span><span class="pill ok">%s</span></div><div class="kpi-v">%s</div><div class="kpi-f">%s %s · %s %s</div></div>
     <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">%s</div><div class="kpi-f">%s %s</div></div>
     <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">%s</div><div class="kpi-f">%s %s · %s %s</div></div>
     <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">%s / %s</div><div class="kpi-f">%s</div></div>
-    <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">¥%s</div><div class="kpi-f">%s %s (%s HOT) · %s %s</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">%s</div><div class="kpi-f">%s %s (%s HOT) · %s %s</div></div>
   </div>
 
   <h2>%s</h2>
@@ -976,11 +986,11 @@ td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
 		tr("GEO 健康", "GEO Health"), health["geo_score"],
 		tr("转化健康", "Conv Health"), health["conversion_health"],
 		tr("内容资产", "Content Assets"), tr("创作库", "Studio"), fmtCommaInt(kpis["contents"]), tr("已分发", "Published"), fmtCommaInt(kpis["published_content"]),
-		tr("全电商累计 GMV", "Omni E-Com GMV"), tr("全平台", "19 Channels"), fmtCommaInt(kpis["ecom_gmv_rmb"]), fmtCommaInt(kpis["ecom_orders"]), tr("笔成交", "orders"), fmtCommaInt(kpis["ecom_pages_count"]), tr("款商详", "SKUs"),
+		tr("全电商累计 GMV", "Omni E-Com GMV (USD)"), tr("全平台", "19 Channels"), fmtMoneyReport(kpis["ecom_gmv_rmb"], isEN), fmtCommaInt(kpis["ecom_orders"]), tr("笔成交", "orders"), fmtCommaInt(kpis["ecom_pages_count"]), tr("款商详", "SKUs"),
 		tr("官网真人访问", "Human Visits"), fmtReportDelta(deltas["visits"]), fmtCommaInt(kpis["visits"]), fmtCommaInt(kpis["unique_ips"]), tr("独立 IP（已剔除爬虫）", "unique IPs (bots filtered)"),
 		tr("社媒平台曝光", "Social Reach"), fmtReportDelta(deltas["platform_views"]), fmtCommaInt(kpis["platform_views"]), tr("点赞", "Likes"), fmtCommaInt(kpis["platform_likes"]), tr("评论", "Comments"), fmtCommaInt(kpis["platform_comments"]),
 		tr("AI 爬虫与引用", "AI Crawls & Citations"), fmtReportDelta(deltas["ai_crawls"]), fmtCommaInt(kpis["ai_crawls"]), fmtCommaInt(kpis["geo_cited"]), tr("爬虫抓取 / AI 引用确认", "AI bot crawls / verified citations"),
-		tr("归因线索与营收", "Attributed Revenue"), fmtReportDelta(deltas["revenue_rmb"]), fmtCommaInt(kpis["revenue_rmb"]), fmtCommaInt(kpis["leads"]), tr("线索", "leads"), fmtCommaInt(kpis["hot_leads"]), fmtCommaInt(kpis["conversions"]), tr("成交", "deals"),
+		tr("归因线索与营收", "Attributed Revenue (USD)"), fmtReportDelta(deltas["revenue_rmb"]), fmtMoneyReport(kpis["revenue_rmb"], isEN), fmtCommaInt(kpis["leads"]), tr("线索", "leads"), fmtCommaInt(kpis["hot_leads"]), fmtCommaInt(kpis["conversions"]), tr("成交", "deals"),
 		tr("一、全域触达与高价值信号趋势", "1. Omni Reach & High-Intent Signal Trend"), trendSVG,
 		tr("二、活跃渠道贡献排行", "2. Active Channel Contribution Ranking"), chanRows.String(),
 		tr("三、AI 搜索引擎声量占比 (SoM) 与竞品雷达", "3. AI Share-of-Model (SoM) & Competitor Radar"), somHTML.String(),
@@ -989,6 +999,6 @@ td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
 		itemRows.String(),
 		tr("五、下 7 天经营与 GEO 优先行动清单（数据自动推导）", "5. Next 7-Day Strategic Growth & GEO Action Plan"), actions.String(),
 		tr("via54Helm v3.0 · via54MCG Core v1.0 实时归因总线", "via54Helm v3.0 · via54MCG Core v1.0 Attribution Spine"),
-		tr("严格基于真实采集数据生成 · 零硬编码伪造数据", "Generated strictly from real captured telemetry"),
+		tr("严格基于真实采集数据生成 · 零硬编码伪造数据", "Generated strictly from real captured telemetry · USD FX: 1 USD = 7.20 CNY"),
 	)
 }
