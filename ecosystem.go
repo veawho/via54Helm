@@ -39,6 +39,9 @@ func envOr(key, fallback string) string {
 }
 
 func (h *HubServer) ProbeEcosystem() map[string]interface{} {
+	if isDemoMode() {
+		return demoEcosystemStatus()
+	}
 	kbURL := strings.TrimRight(envOr("VIA54_KB_URL", "http://127.0.0.1:8547"), "/")
 	ntfyURL := strings.TrimRight(envOr("VIA54_NTFY_URL", "http://127.0.0.1:8580"), "/")
 	ntfyTopic := envOr("VIA54_NTFY_TOPIC", "via54-omnihub")

@@ -689,17 +689,31 @@ func TestDemoModeSandboxGuard(t *testing.T) {
 	}
 	cr.Body.Close()
 
-	// 3. Persistent/admin mutations strictly blocked with 403
+	// 3. Persistent/admin mutations AND Core-IP/config/backup read probes strictly blocked with 403
 	for _, tc := range []struct {
 		method string
 		path   string
 		body   string
 	}{
 		{"POST", "/api/v1/llm/config", `{"mode":"openai_compat","base_url":"http://127.0.0.1:9999"}`},
+		{"GET", "/api/v1/llm/config", ``},
 		{"POST", "/api/v1/brands", `{"brand_id":"hack_cn","name":"Hacker"}`},
 		{"DELETE", "/api/v1/brands/acme_health_cn", ``},
 		{"POST", "/api/v1/users", `{"username":"evil","role":"owner","password":"password123"}`},
 		{"POST", "/api/v1/io/import", `{"target":"leads","format":"csv","data":"a,b"}`},
+		{"GET", "/api/v1/io/export", ``},
+		{"GET", "/api/v1/ops/backup/download", ``},
+		{"GET", "/api/v1/ops/audit-log", ``},
+		{"GET", "/api/v1/ops/scheduler", ``},
+		{"GET", "/api/v1/rbac/state", ``},
+		{"GET", "/m/mcg-engine/api/v1/weights", ``},
+		{"GET", "/m/mcg-engine/api/v1/calibrations", ``},
+		{"GET", "/m/geo-lab/api/v1/engines/config", ``},
+		{"GET", "/m/pulse-analytics/api/v1/collector/config", ``},
+		{"GET", "/m/leads-bridge/api/v1/routing", ``},
+		{"GET", "/m/mcg-engine/manifest.json", ``},
+		{"GET", "/m/mcg-engine/server.py", ``},
+		{"GET", "/m/mcg-engine/../../etc/passwd", ``},
 	} {
 		req, _ := http.NewRequest(tc.method, ts.URL+tc.path, strings.NewReader(tc.body))
 		req.Header.Set("Content-Type", "application/json")
@@ -711,5 +725,100 @@ func TestDemoModeSandboxGuard(t *testing.T) {
 		if resp.StatusCode != http.StatusForbidden {
 			t.Fatalf("expected 403 for %s %s in demo mode, got %d", tc.method, tc.path, resp.StatusCode)
 		}
+	}
+
+	// 4. Register mock private engine & confirm /api/v1/modules + proxied /m/ JSON redacts loopback, weights, paper_ref, kb_anchor
+	mockMCG := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/health":
+			writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		case "/api/v1/platforms":
+			writeJSON(w, http.StatusOK, map[string]interface{}{
+				"algo_version": "1.0.0",
+				"platforms": map[string]interface{}{
+					"xiaohongshu": map[string]interface{}{
+						"name":           "小红书",
+						"owner":          "Xiaohongshu",
+						"paper_ref":      "SECRET-PAPER-2026",
+						"key_rule":       "SECRET-FORMULA-42",
+						"weights":        map[string]float64{"save": 0.45},
+						"half_life_days": 14,
+					},
+				},
+			})
+		case "/api/v1/drift/status":
+			writeJSON(w, http.StatusOK, map[string]interface{}{
+				"overall_status": "FRESH",
+				"kb_anchor":      "via54-kb#175876",
+				"weights_sha256": "deadbeef12345678",
+				"slop_lambda":    1.25,
+				"base_url":       "http://127.0.0.1:9107",
+			})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer mockMCG.Close()
+	if _, err := hub.RegisterModule(mockMCG.URL, &ModuleManifest{
+		SchemaVersion: "1.0", ID: "mcg-engine", Name: "MCG", Version: "1.0.0", Category: "algo", Standalone: true, RiskTier: "read_only",
+	}); err != nil {
+		t.Fatalf("RegisterModule failed: %v", err)
+	}
+
+	modResp, err := http.Get(ts.URL + "/api/v1/modules")
+	if err != nil || modResp.StatusCode != http.StatusOK {
+		t.Fatalf("/api/v1/modules failed: %v", err)
+	}
+	modBytes, _ := io.ReadAll(modResp.Body)
+	modResp.Body.Close()
+	if strings.Contains(string(modBytes), "127.0.0.1") || !strings.Contains(string(modBytes), "sandbox://mcg-engine") {
+		t.Fatalf("expected /api/v1/modules to redact base_url in demo mode, got: %s", string(modBytes))
+	}
+
+	ecoResp, err := http.Get(ts.URL + "/api/v1/ecosystem/status")
+	if err != nil || ecoResp.StatusCode != http.StatusOK {
+		t.Fatalf("/api/v1/ecosystem/status failed: %v", err)
+	}
+	ecoBytes, _ := io.ReadAll(ecoResp.Body)
+	ecoResp.Body.Close()
+	if strings.Contains(string(ecoBytes), "127.0.0.1") {
+		t.Fatalf("expected /api/v1/ecosystem/status to hide internal ports, got: %s", string(ecoBytes))
+	}
+
+	platResp, err := http.Get(ts.URL + "/m/mcg-engine/api/v1/platforms")
+	if err != nil || platResp.StatusCode != http.StatusOK {
+		t.Fatalf("/m/mcg-engine/api/v1/platforms failed: %v", err)
+	}
+	platBytes, _ := io.ReadAll(platResp.Body)
+	platResp.Body.Close()
+	platStr := string(platBytes)
+	if strings.Contains(platStr, "SECRET-PAPER-2026") || strings.Contains(platStr, "SECRET-FORMULA-42") || strings.Contains(platStr, `"weights"`) {
+		t.Fatalf("expected platforms response to redact Core IP in demo mode, got: %s", platStr)
+	}
+
+	drResp, err := http.Get(ts.URL + "/m/mcg-engine/api/v1/drift/status")
+	if err != nil || drResp.StatusCode != http.StatusOK {
+		t.Fatalf("/m/mcg-engine/api/v1/drift/status failed: %v", err)
+	}
+	drBytes, _ := io.ReadAll(drResp.Body)
+	drResp.Body.Close()
+	drStr := string(drBytes)
+	if strings.Contains(drStr, "via54-kb#175876") || strings.Contains(drStr, "deadbeef12345678") || strings.Contains(drStr, "slop_lambda") || strings.Contains(drStr, "127.0.0.1") {
+		t.Fatalf("expected drift/status to redact Core IP & loopback in demo mode, got: %s", drStr)
+	}
+
+	// 5. Bilingual Executive Report (?lang=en) works cleanly in demo mode without weights_sha256
+	enRep, err := http.Get(ts.URL + "/api/v1/reports/executive?days=30&format=html&lang=en")
+	if err != nil || enRep.StatusCode != http.StatusOK {
+		t.Fatalf("EN executive report failed: err=%v status=%v", err, enRep)
+	}
+	enBytes, _ := io.ReadAll(enRep.Body)
+	enRep.Body.Close()
+	enStr := string(enBytes)
+	if !strings.Contains(enStr, "Executive Growth &amp; GEO Visual Report") && !strings.Contains(enStr, "Executive Growth & GEO Visual Report") {
+		t.Fatalf("expected English report headings, got len=%d", len(enStr))
+	}
+	if !strings.Contains(enStr, "Next 7-Day Strategic Growth") {
+		t.Fatalf("expected English 7-day action plan in EN report")
 	}
 }

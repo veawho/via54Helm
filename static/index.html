@@ -130,6 +130,7 @@
         <button class="btn sm icon-btn" id="btn-theme" title="切换深色 / 浅色主题 (快捷键 T)" aria-label="深浅主题">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
+        <button class="btn sm icon-btn" id="btn-lang" data-no-autoi18n title="切换中英文 / Switch Language (L)" aria-label="Switch Language" style="width:auto;padding:0 8px;font-weight:700;font-size:11.5px;min-width:34px;">EN</button>
         <button class="btn sm icon-btn" id="btn-copy-deeplink" title="复制当前视图深度链接（保留视角/品牌/时间窗）" aria-label="复制深度链接">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
         </button>
@@ -796,7 +797,7 @@
           <div class="card-head">
             <div>
               <h3 class="card-title">AI Agent 统一接入网关（Streamable HTTP MCP）</h3>
-              <div class="card-sub">将下方 MCP 地址接入 Claude / Cursor / Hermes / Codex，一句话完成写稿、14 端适配、商品 SEO/GEO 体检与归因查询</div>
+              <div class="card-sub">将下方 MCP 地址接入 Cursor / Antigravity / Hermes / Codex，一句话完成写稿、14 端适配、商品 SEO/GEO 体检与归因查询</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
               <span class="badge ok">只读精算硬隔离</span>
@@ -819,7 +820,7 @@
           </div>
 
           <div class="mini-tabs" style="margin-bottom:10px;">
-            <button class="mini-tab is-active" data-mcp-tab="cursor_claude">Cursor / Claude Desktop</button>
+            <button class="mini-tab is-active" data-mcp-tab="cursor_antigravity">Cursor / Antigravity</button>
             <button class="mini-tab" data-mcp-tab="hermes_yaml">Hermes Agent</button>
             <button class="mini-tab" data-mcp-tab="codex_toml">Codex CLI</button>
           </div>
@@ -908,7 +909,7 @@
       <div class="kbd-row"><span>跳转：M8 MCG 算法引擎</span><span><kbd>G</kbd> <kbd>M</kbd></span></div>
       <div class="kbd-row"><span>跳转：M7 客户线索库</span><span><kbd>G</kbd> <kbd>L</kbd></span></div>
       <div class="kbd-row"><span>跳转：自动化运维与数据导入</span><span><kbd>G</kbd> <kbd>P</kbd></span></div>
-      <div class="kbd-row"><span>刷新当前页面 / 切换深浅主题</span><span><kbd>R</kbd> / <kbd>T</kbd></span></div>
+      <div class="kbd-row"><span>刷新当前页面 / 切换深浅主题 / 中英文</span><span><kbd>R</kbd> / <kbd>T</kbd> / <kbd>L</kbd></span></div>
     </div>
   </div>
 </div>
@@ -931,7 +932,324 @@
 </div>
 
 <script type="module">
-  import { esc, fmtNum, fmtDelta, downloadCSV, exportJSON, exportChartPNG, renderSkeleton, renderLineChart, renderBarChart, renderFunnelChart, renderDonut, renderScoreRing, renderBarList, showToast } from './omni-charts.js';
+  import { esc, fmtNum, fmtDelta, downloadCSV, exportJSON, exportChartPNG, renderSkeleton, renderLineChart, renderBarChart, renderFunnelChart, renderDonut, renderScoreRing, renderBarList, showToast, getHelmLang, setHelmLang, isEn, tr, translateZhToEn } from './omni-charts.js';
+
+  // --- Shell Bilingual ZH / EN Engine (Lossless WeakMap Restoration + Instant Re-render) ---
+  const SHELL_ZH_EN = [
+    ['一站式全景查看全部经营指标、多维交互图表、内容分发、社媒直采、全电商/O2O、SEO/GEO、客户线索、ROI 与系统治理', 'Unified panoramic cockpit for KPIs, multi-dim interactive charts, content dispatch, social auto-capture, omni e-com/O2O, SEO/GEO, leads, ROI & governance'],
+    ['全渠道曝光 · 官网访客 · 电商 GMV · 成交营收 · 全链路归因', 'Omni-Channel Reach · Human Visits · E-Com GMV · Attributed Revenue · Full-Funnel Lineage'],
+    ['跨品牌/时间/渠道/指标自由组合筛选 · 折线/柱状/漏斗/环形图表', 'Cross-brand, timeframe, channel & metric filters · Line / Bar / Funnel / Donut charts'],
+    ['母本撰写 · 真机封面 · 一键多端变体 · 广告法与 GEO 自检', 'Master drafts · Device previews · 14-platform variants · Compliance & GEO preflight'],
+    ['L1 官方直发与 L2 零密码浏览器接力工单队列', 'L1 official API publish & L2 zero-password browser handoff queue'],
+    ['14 平台全自动曝光/点赞/评论监控与高意向线索捕获', 'Automated 14-platform reach/likes/comments capture & HOT lead detection'],
+    ['/r/短码 302 自动追踪与高清可扫 SVG 二维码', '/r/ shortlink 302 tracking & crisp SVG QR generator'],
+    ['19 平台独立站/国内/跨境/O2O 医药电商流量与实时订单', '19-platform DTC / CN / Cross-Border / O2O e-commerce traffic & live orders'],
+    ['19 平台商品页 Schema 体检 · JSON-LD 生成 · AI 购物推荐排名', '19-platform product Schema audit · JSON-LD generator · AI shopping radar'],
+    ['独立站/官网 llms.txt & sitemap + 19 种电商店铺/O2O 门店接入', 'DTC llms.txt & sitemap + 19 e-commerce stores & O2O outlets'],
+    ['Natural Earth 110m 全球热力图 · 住宅/机房 IP 质量 · AI 爬虫排行', 'Natural Earth 110m world map · Residential/DC IP quality · Top AI crawlers'],
+    ['HTML/公网 URL 双项体检 · 分级修复手风琴 · SERP 预览抽屉', 'HTML / live URL audit · Prioritized fix accordion · SERP preview drawer'],
+    ['robots.txt 38 大海内外 AI 爬虫放行核验与 11 天记忆半衰期', '38 global/CN AI crawler robots.txt checks & 11-day memory half-life'],
+    ['26 大海内外 AI 搜索引擎全景监控、一键实网探测与双周刷新提醒', '26 global/CN AI search engines monitor, live probing & bi-weekly refresh alerts'],
+    ['一键生成 BLUF 直答 + 对比表格 + FAQPage 友好版本', 'One-click BLUF direct-answer + comparison table + FAQPage rewrite'],
+    ['独立算法模块 M8 · 文案 A/B 实验室 · 14 平台热调参 · L1–L4 漂移校准', 'Pluggable M8 algorithm engine · Copy A/B Lab · 14-platform tuning · L1–L4 drift guard'],
+    ['表单 + 社媒评论 + 电商问答高意向客户、PV/合规分流与成交', 'Form + social comments + e-com Q&A HOT leads, compliance routing & deals'],
+    ['via54SocialROIPro 只读精算 · P10/P50/P90 口袋瀑布', 'via54SocialROIPro read-only engine · P10/P50/P90 pocket waterfall'],
+    ['TikHub 外挂 · 16 项官方/电商/O2O API Key · 7 路 Webhook · 日志导入', 'TikHub bridge · 16 official/e-com/O2O API keys · 7 webhooks · log import'],
+    ['定时排期/社媒/漂移自动调度 · 一键周报 · 全量备份与操作审计日志', 'Automated scheduler · Executive visual reports · Full backups & audit trail'],
+    ['切换单人/团队强鉴权模式 · 管理成员账号、品牌授权与服务端权限矩阵', 'Switch single-user / team RBAC mode · Manage users, brand scope & server matrix'],
+    ['Cursor / Claude / OpenClaw 一键接入配置与工具权限清单', 'Cursor / Antigravity / Hermes one-click MCP setup & tool policies'],
+    ['插件热插拔启停、独立运行健康探测与动态注册', 'Hot-pluggable modules, standalone health checks & dynamic registration'],
+    ['传播心理学 6 维 × 14 平台一手算法 × 2026 实证 GEO', '6D Media Psychology × 14 First-Party Platform Algorithms × 2026 Empirical GEO'],
+    ['锚定 via54-kb + 2024–2026 顶会与官方工程论文', 'Anchored on 2024–2026 peer-reviewed & first-party platform research'],
+    ['点击行动按钮直接进入处理界面或切换至对应岗位工作台', 'Click any action button to jump straight into the workflow or role workspace'],
+    ['点击列标题排序 · 点击任意一行在右侧抽屉查看全链路归因时间线', 'Click headers to sort · Click any row to inspect full-funnel lineage in drawer'],
+    ['点击下方指标标签自由叠加或单选对比，同步响应品牌、时间窗与渠道筛选', 'Toggle metric chips below to overlay trends across active brand, window & channel'],
+    ['勾选任意品牌组合横向 PK；点击柱体即可钻取该品牌空间', 'Pick any brand subset to benchmark; click any bar to filter into that workspace'],
+    ['实时聚合全站 7 大品牌真实曝光、AI 引用、电商 GMV 与归因线索营收', 'Live cross-brand rollup of social reach, AI citations, e-com GMV & attributed revenue'],
+    ['从曝光触达到成交转化的逐级留存与转化率', 'Stage-by-stage conversion from reach to verified revenue'],
+    ['按 AI 引擎、电商平台与社媒渠道横向对比真实数据表现', 'Compare real telemetry across 26 AI engines, 19 e-com platforms & 14 social channels'],
+    ['按意向评级、PV/证券合规、来源渠道与成交阶段切换查看', 'Slice leads by intent tier, compliance flags, source channel & funnel stage'],
+    ['按区域与数量自由筛选 AI 搜索引擎爬虫活跃度', 'Filter AI search crawler volume by region and Top-N'],
+    ['点击任意渠道可交叉筛选下方归因账单', 'Click any channel bar to cross-filter the attribution ledger below'],
+    ['按所选时间窗聚合 Hub WAL 归因事件', 'Aggregated from Hub WAL attribution event spine for the selected window'],
+    ['支持个人超级操盘手免登 1 秒切换视角，也支持随时开启团队账号密码登录 + 服务端 HTTP 403 强隔离', 'Supports 1-second role switching for solo operators or strict team login with server-enforced HTTP 403 isolation'],
+    ['常驻自动执行 M2 排期发布、M4 社媒拉取、M5/M8 11天半衰期漂移 ntfy 预警与每日全量备份', 'Runs M2 dispatch ticks, M4 social polling, M5/M8 11-day drift alerts & daily snapshots'],
+    ['自动保留最近 10 份全量 SQLite + WAL + 品牌与 RBAC 配置快照（排除密钥文件）', 'Rolling 10 snapshots of SQLite + WAL + brand & RBAC state (secrets excluded)'],
+    ['全程追溯品牌创建/删除、RBAC 变更、定时巡检与全量备份导出', 'Full audit trail for brand edits, RBAC changes, scheduler runs & exports'],
+    ['支持批量导入线索、电商成交快照、社媒作品与品牌空间，或一键导出全量 JSON 数据包与 OpenAPI 3.1 规范', 'Bulk-import leads, e-com snapshots, social posts & brands, or export full JSON & OpenAPI 3.1'],
+    ['一次配置即自动赋能 M1 多端变体改写、M5 AutoGEO 与报告摘要；默认纯本地确定性规则引擎零成本离线运行，密钥仅服务端脱敏保存且不入备份包', 'Configure once to power M1 variants, M5 AutoGEO & report summaries; runs offline deterministic rules by default'],
+    ['将下方 MCP 地址接入 Cursor / Antigravity / Hermes / Codex，一句话完成写稿、14 端适配、商品 SEO/GEO 体检与归因查询', 'Connect this Streamable HTTP MCP endpoint to Cursor, Antigravity, Hermes, or Codex for end-to-end growth automation'],
+    ['底层 M1–M7 均支持独立安装与按需启停；停用后对应工作台视图与 MCP 工具自动下线', 'All M1–M8 microservices run standalone or hot-plug into Hub; disabling removes nav & MCP tools cleanly'],
+    ['搜索功能菜单、切换品牌空间、视角、文章归因或快捷操作…', 'Search views, switch brand workspaces, roles, content lineage, or quick actions…'],
+    ['输入框外任意位置直接按键即可响应，提升高频运营与巡检效率', 'Press shortcuts anywhere outside inputs for rapid operator navigation'],
+    ['按角色分工作台 · 底座独立可拆解', 'Role Workspaces · Modular Core'],
+    ['品牌空间横向对比（点击柱体可一键筛选品牌）', 'Cross-Brand Benchmark (Click Any Bar to Filter)'],
+    ['今日经营待办与跨团队预警', 'Executive Alerts & Cross-Team Action Queue'],
+    ['全渠道流量、互动与线索趋势', 'Omni-Channel Traffic, Engagement & Lead Trends'],
+    ['三大增长健康指数', '3 Core Growth Health Indexes'],
+    ['渠道流量与互动贡献', 'Channel Traffic & Engagement Share'],
+    ['内容全链路归因账单', 'Full-Funnel Content Attribution Ledger'],
+    ['多指标自由组合趋势图', 'Multi-Metric Custom Trend Explorer'],
+    ['多品牌跨维度对比', 'Multi-Brand Cross-Dimension Benchmark'],
+    ['全链路转化漏斗', 'Full-Funnel Conversion'],
+    ['AI 引擎与平台维度拆解', 'AI Engine & Platform Breakdown'],
+    ['客户线索与合规结构分布', 'Lead Intent & Compliance Breakdown'],
+    ['今日待办与高频工作入口', 'Today Action Queue & Quick Launch'],
+    ['via54Lab 生态互联中心', 'via54Lab Ecosystem Hub'],
+    ['重点资产与待跟进清单', 'Key Assets & Follow-Up Queue'],
+    ['鉴权与多角色隔离模式', 'Authentication & Multi-Role Isolation'],
+    ['团队成员账号列表', 'Team Member Accounts'],
+    ['添加 / 更新成员账号', 'Add / Update Team Member'],
+    ['服务端 6 角色 RBAC 权限矩阵', 'Server-Enforced 6-Role RBAC Matrix'],
+    ['后台定时巡检与自动告警调度器（Built-in Scheduler）', 'Built-in Automation Scheduler & Alert Runner'],
+    ['滚动数据备份快照', 'Rolling Data Backup Snapshots'],
+    ['服务端操作审计日志 (Audit Trail)', 'Server Audit Trail'],
+    ['统一数据导入与导出中枢（CSV / JSON 批量导入 · OpenAPI 3.1）', 'Unified Data I/O Hub (CSV / JSON Bulk Import · OpenAPI 3.1)'],
+    ['统一大模型接入网关（BYOK LLM Gateway · 全模块共享）', 'Unified BYOK LLM Gateway (Shared Across All Modules)'],
+    ['AI Agent 统一接入网关（Streamable HTTP MCP）', 'AI Agent Unified MCP Gateway (Streamable HTTP)'],
+    ['已聚合 AI 工具清单（随模块启停热更新）', 'Aggregated MCP Tools (Hot-Reloaded with Modules)'],
+    ['独立可拆解微服务注册表', 'Modular Microservice Registry'],
+    ['键盘快捷键速查表 (Linear-Grade Ergonomics)', 'Keyboard Shortcuts (Linear-Grade Ergonomics)'],
+    ['纬舵 v3.0 · via54MCG', 'Helm v3.0 · via54MCG'],
+    ['全量总控视角（全部信息）', 'Panoramic Control Plane (All Views)'],
+    ['老板 / 增长一号位', 'Executive / Growth Lead'],
+    ['内容与社媒运营', 'Content & Social Ops'],
+    ['电商增长运营', 'E-Commerce Growth'],
+    ['SEO / GEO 分析师', 'SEO / GEO Analyst'],
+    ['销售与商务', 'Sales & BD'],
+    ['系统与连接中心', 'System & Connections'],
+    ['全域总览与图表', 'Executive & Analytics'],
+    ['内容与社媒运营', 'Content & Social'],
+    ['全电商与 O2O', 'E-Commerce & O2O'],
+    ['SEO / GEO 护城河', 'SEO / GEO Moat'],
+    ['线索与 ROI 精算', 'Leads & ROI'],
+    ['系统配置与治理', 'Governance & System'],
+    ['全域经营驾驶舱', 'Executive Cockpit'],
+    ['多维交互数据看板', 'Multi-Dim Analytics'],
+    ['多平台分发与排期', 'Dispatch & Schedule'],
+    ['MCG 算法引擎与 A/B', 'MCG Engine & A/B Lab'],
+    ['全渠道线索与成交', 'Leads & Revenue CRM'],
+    ['自动巡检、备份与审计', 'Scheduler, Backup & Audit'],
+    ['成员与角色权限 (RBAC)', 'Team & Roles (RBAC)'],
+    ['AI 助手接入 MCP', 'AI Agent & MCP'],
+    ['可拆解模块管理', 'Modular Plugins'],
+    ['内容今日工作台', 'Content Today'],
+    ['电商今日工作台', 'E-Com Today'],
+    ['GEO 流量态势台', 'GEO Traffic Radar'],
+    ['销售今日工作台', 'Sales Today'],
+    ['系统状态与连接总览', 'System Status'],
+    ['当前工作台视角', 'Active Workspace View'],
+    ['快速跳转 / 搜索…', 'Quick Jump / Search…'],
+    ['via54Helm 全域总览 ↗', 'via54Helm Overview ↗'],
+    ['实时事件总线', 'Realtime Event Bus'],
+    ['单人模式', 'Single-User'],
+    ['单人切换', 'Quick Switch'],
+    ['实时聚合', 'Live Rollup'],
+    ['实时计算', 'Live Score'],
+    ['展开多维看板 →', 'Open Analytics →'],
+    ['多维交互看板', 'Analytics'],
+    ['访客与线索', 'Visits & Leads'],
+    ['流量与线索', 'Traffic & Leads'],
+    ['社媒曝光互动', 'Social Reach'],
+    ['AI 爬虫与引用', 'AI Crawls & Citations'],
+    ['AI 抓取 / 引用', 'AI Crawl / Cited'],
+    ['归因营收', 'Attributed Rev'],
+    ['归因线索与营收', 'Leads & Revenue'],
+    ['全电商 GMV', 'E-Com GMV'],
+    ['官网真人访问', 'Human Visits'],
+    ['社媒平台曝光', 'Social Reach'],
+    ['内容资产', 'Content Assets'],
+    ['经营周报', 'Exec Report'],
+    ['MD 导出', 'MD Export'],
+    ['拼装布局', 'Customize'],
+    ['对比品牌组合', 'Brand Subset'],
+    ['全部 7 品牌', 'All Brands'],
+    ['国内品牌 (5)', 'CN Domestic'],
+    ['出海品牌 (2)', 'Global Export'],
+    ['汽车 PK', 'EV / Auto'],
+    ['家电 PK', 'Home Tech'],
+    ['社媒曝光', 'Social Views'],
+    ['AI 引用', 'AI Cited'],
+    ['电商 GMV', 'E-Com GMV'],
+    ['客户线索', 'Leads'],
+    ['海外 AI', 'Global AI'],
+    ['国内 AI', 'CN AI'],
+    ['内容运营 →', 'Content →'],
+    ['内容标题', 'Content Title'],
+    ['发布渠道', 'Channels'],
+    ['社媒互动', 'Social Metrics'],
+    ['归因成交额', 'Revenue'],
+    ['有成交', 'Converted'],
+    ['有线索', 'With Leads'],
+    ['获 AI 引用', 'AI Cited'],
+    ['筛选内容标题…', 'Filter content titles…'],
+    ['当前范围', 'Active Scope'],
+    ['返回全部品牌', 'All Brands'],
+    ['渠道维度', 'Channel'],
+    ['图表形态', 'Chart Type'],
+    ['时间聚合', 'Granularity'],
+    ['刻度模式', 'Scale'],
+    ['折线图', 'Line'],
+    ['柱状图', 'Bar'],
+    ['折线', 'Line'],
+    ['柱状', 'Bar'],
+    ['按日', 'Daily'],
+    ['按周', 'Weekly'],
+    ['累计: 关', 'Cum: Off'],
+    ['累计: 开', 'Cum: On'],
+    ['累计', 'Cumulative'],
+    ['线性', 'Linear'],
+    ['对数', 'Log'],
+    ['归一化%', 'Norm %'],
+    ['均值线', 'Avg Line'],
+    ['导出 PNG', 'Export PNG'],
+    ['重置', 'Reset'],
+    ['品牌组合', 'Brands'],
+    ['全部 7', 'All'],
+    ['国内', 'CN'],
+    ['出海', 'Global'],
+    ['全域 6 级漏斗', 'Omni 6-Stage'],
+    ['电商 4 级漏斗', 'E-Com 4-Stage'],
+    ['AI 引擎引用', 'AI Engines'],
+    ['电商 SEO/GEO', 'E-Com GEO'],
+    ['社媒平台', 'Social'],
+    ['模型组合', 'Models'],
+    ['已抽检', 'Sampled'],
+    ['国内主流', 'Top CN'],
+    ['海外主流', 'Top Global'],
+    ['中美旗舰 PK', 'US vs CN'],
+    ['在线直测', 'Live Probed'],
+    ['全量 26', 'All 26'],
+    ['次数', 'Count'],
+    ['引用率%', 'Rate %'],
+    ['意向等级', 'Intent'],
+    ['合规风控', 'Compliance'],
+    ['来源渠道', 'Source'],
+    ['跟进阶段', 'Stage'],
+    ['实时流', 'Live'],
+    ['实时 ·', 'Live ·'],
+    ['+ 品牌', '+ Brand'],
+    ['+ 新建内容', '+ New Content'],
+    ['+ 体检商品页', '+ Audit SKU'],
+    ['+ 网页体检', '+ Audit Page'],
+    ['高意向收件箱', 'HOT Inbox'],
+    ['TikHub 与密钥', 'Keys & Setup'],
+    ['综合', 'Score'],
+    ['创作库', 'Studio'],
+    ['已分发', 'Published'],
+    ['高意向', 'HOT'],
+    ['成交', 'deals'],
+    ['待分发', 'Draft'],
+    ['全部', 'All'],
+    ['退出', 'Sign Out'],
+    ['打印周报 (PDF)', 'Visual Report (PDF)'],
+    ['导出 MD 周报', 'Export MD Report'],
+    ['下载全量数据备份 (.tar.gz)', 'Download Full Backup (.tar.gz)'],
+    ['立即生成快照', 'Snapshot Now'],
+    ['全量 JSON 导出', 'Export Full JSON'],
+    ['下载当前标准 CSV 模板', 'Download CSV Template'],
+    ['选择本地 CSV/JSON 文件', 'Choose CSV/JSON File'],
+    ['立即校验并批量导入', 'Validate & Bulk Import'],
+    ['测试连通性', 'Test Connection'],
+    ['保存网关配置', 'Save Config'],
+    ['检测通道连通性', 'Test MCP'],
+    ['复制地址', 'Copy URL'],
+    ['复制配置', 'Copy Config'],
+    ['注册模块', 'Register Module'],
+    ['只读精算硬隔离', 'Strict Read-Only Isolation'],
+    ['打开全局命令面板', 'Open Command Palette'],
+    ['打开 / 关闭实时事件流雷达', 'Toggle Live Event Stream'],
+    ['跳转：全域经营驾驶舱', 'Go to Executive Cockpit'],
+    ['跳转：多维交互数据看板', 'Go to Multi-Dim Analytics'],
+    ['跳转：M1 创作与 14 端预览', 'Go to M1 Content Studio'],
+    ['跳转：M5 SEO / GEO 实验室', 'Go to M5 SEO / GEO Lab'],
+    ['跳转：M8 MCG 算法引擎', 'Go to M8 MCG Core Lab'],
+    ['跳转：M7 客户线索库', 'Go to M7 Leads Bridge'],
+    ['跳转：自动化运维与数据导入', 'Go to Ops & Data I/O'],
+    ['刷新当前页面 / 切换深浅主题 / 中英文', 'Refresh / Toggle Theme / Toggle Language'],
+    ['GEO 可引用健康度', 'GEO Citability Health'],
+    ['内容分发覆盖率', 'Distribution Coverage'],
+    ['线索转化健康度', 'Lead Conversion Health'],
+    ['公开 Demo', 'Live Demo'],
+    ['私有部署↗', 'Self-Host↗'],
+  ].sort((a, b) => b[0].length - a[0].length);
+
+  const _shellOrigText = new WeakMap();
+  const _shellOrigAttr = new WeakMap();
+  let _shellI18nBusy = false;
+
+  function translateShellText(raw) {
+    if (!raw || typeof raw !== 'string') return raw;
+    if (!/[\u4e00-\u9fff]/.test(raw)) return raw;
+    let out = raw;
+    for (const [zh, en] of SHELL_ZH_EN) {
+      if (out.includes(zh)) out = out.split(zh).join(en);
+    }
+    return translateZhToEn(out)
+      .replace(/(\d+)\s*活跃\(5m\)/g, '$1 active(5m)')
+      .replace(/(\d+)\s*事\(24h\)/g, '$1 ev(24h)')
+      .replace(/(\d[\d,]*)\s*曝/g, '$1 views')
+      .replace(/(\d[\d,]*)\s*赞/g, '$1 likes')
+      .replace(/(\d[\d,]*)\s*抓/g, '$1 crawls')
+      .replace(/(\d[\d,]*)\s*引用/g, '$1 cited')
+      .replace(/(\d[\d,]*)\s*订单/g, '$1 orders')
+      .replace(/(\d[\d,]*)\s*监控商详/g, '$1 SKUs');
+  }
+
+  function applyShellDomI18n(lang) {
+    if (_shellI18nBusy) return;
+    _shellI18nBusy = true;
+    try {
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      document.documentElement.setAttribute('data-lang', lang);
+      document.title = lang === 'en'
+        ? 'via54Helm Control Plane v3.0 · Modular Growth, E-Com, SEO/GEO & MCG Core'
+        : 'via54Helm 纬舵控制台 v3.0 · MCG Core 独立算法 × 全域增长自由拼装工作台';
+      const langBtn = document.getElementById('btn-lang');
+      if (langBtn) langBtn.textContent = lang === 'en' ? '中' : 'EN';
+      const dp = document.getElementById('demo-mode-pill');
+      if (dp) {
+        const links = dp.querySelectorAll('a');
+        if (links[0]) links[0].href = lang === 'en' ? 'https://via54.net/index/en/project-via54helm.html' : 'https://via54.net/index/project-via54helm.html';
+        if (links[1]) links[1].href = lang === 'en' ? 'https://via54.net/index/en/services.html?utm_source=helm_demo' : 'https://via54.net/index/services.html?utm_source=helm_demo';
+      }
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const tag = node.parentElement?.tagName;
+        if (!tag || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'CODE') continue;
+        if (node.parentElement?.closest('[data-no-autoi18n]')) continue;
+        const cur = node.nodeValue || '';
+        if (!cur.trim()) continue;
+        if (lang === 'en') {
+          if (!_shellOrigText.has(node) && /[\u4e00-\u9fff]/.test(cur)) _shellOrigText.set(node, cur);
+          const src = _shellOrigText.get(node) || cur;
+          const next = translateShellText(src);
+          if (next !== cur) node.nodeValue = next;
+        } else if (_shellOrigText.has(node)) {
+          const orig = _shellOrigText.get(node);
+          if (orig !== cur) node.nodeValue = orig;
+        }
+      }
+      document.querySelectorAll('input[placeholder], textarea[placeholder], [title]').forEach((el) => {
+        if (el.closest('[data-no-autoi18n]')) return;
+        let saved = _shellOrigAttr.get(el);
+        if (!saved) {
+          saved = {};
+          if (el.hasAttribute('placeholder') && /[\u4e00-\u9fff]/.test(el.getAttribute('placeholder') || '')) saved.placeholder = el.getAttribute('placeholder');
+          if (el.hasAttribute('title') && /[\u4e00-\u9fff]/.test(el.getAttribute('title') || '')) saved.title = el.getAttribute('title');
+          if (Object.keys(saved).length) _shellOrigAttr.set(el, saved);
+        }
+        if (!saved) return;
+        for (const a of ['placeholder', 'title']) {
+          if (saved[a] === undefined) continue;
+          el.setAttribute(a, lang === 'en' ? translateShellText(saved[a]) : saved[a]);
+        }
+      });
+    } finally {
+      _shellI18nBusy = false;
+    }
+  }
 
   const ICONS = {
     grid:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
@@ -1002,6 +1320,7 @@
     brandId: localStorage.getItem('v54_omni_brand') || 'all',
     brands: [],
     theme: localStorage.getItem('v54_omni_theme') || 'light',
+    lang: getHelmLang(),
     auth: null,
     workspaces: [],
     activeRole: localStorage.getItem('v54_omni_role') || 'all',
@@ -1063,7 +1382,7 @@
     anSocialSel: new Set(),
     anLeadDim: 'intent',
     mcpData: null,
-    mcpTab: 'cursor_claude',
+    mcpTab: 'cursor_antigravity',
   };
 
   document.documentElement.setAttribute('data-theme', state.theme);
@@ -1088,7 +1407,7 @@
   const syncIframe = () => {
     const fr = document.getElementById('module-iframe');
     if (fr && fr.contentWindow) {
-      fr.contentWindow.postMessage({ type: 'VIA54_SYNC_STATE', theme: state.theme, days: state.days, brand_id: state.brandId }, '*');
+      fr.contentWindow.postMessage({ type: 'VIA54_SYNC_STATE', theme: state.theme, days: state.days, brand_id: state.brandId, lang: state.lang }, '*');
     }
   };
   document.getElementById('module-iframe').addEventListener('load', syncIframe);
@@ -1178,6 +1497,7 @@
       if (state.activeNavId) p.set('nav', state.activeNavId);
       if (state.brandId) p.set('brand', state.brandId);
       if (state.days) p.set('days', String(state.days));
+      if (state.lang) p.set('lang', state.lang);
       const next = '#' + p.toString();
       if (window.location.hash !== next) {
         history.replaceState(null, '', next);
@@ -1195,6 +1515,7 @@
         nav: p.get('nav') || '',
         brand: p.get('brand') || '',
         days: p.get('days') ? Number(p.get('days')) : 0,
+        lang: p.get('lang') || '',
       };
     } catch { return {}; }
   }
@@ -1343,7 +1664,8 @@
     const fr = document.getElementById('module-iframe');
     const baseQ = item.query ? item.query : 'embed=1';
     const brandParam = state.brandId && state.brandId !== 'all' ? `&brand_id=${encodeURIComponent(state.brandId)}` : '&brand_id=all';
-    const fullQ = (extraQuery ? `${baseQ}&${extraQuery}` : baseQ) + brandParam;
+    const langParam = `&lang=${encodeURIComponent(state.lang || 'zh')}`;
+    const fullQ = (extraQuery ? `${baseQ}&${extraQuery}` : baseQ) + brandParam + langParam;
     const url = `./m/${encodeURIComponent(item.module_id)}/?${fullQ}`;
     if (fr.dataset.loadedUrl !== url) {
       fr.dataset.loadedUrl = url;
@@ -2502,7 +2824,8 @@
 
   const openExecutiveReport = (fmt = 'html') => {
     const bq = state.brandId && state.brandId !== 'all' ? `&brand_id=${encodeURIComponent(state.brandId)}` : '';
-    const url = `./api/v1/reports/executive?days=${state.days || 30}${bq}&format=${fmt}`;
+    const lq = `&lang=${encodeURIComponent(state.lang || 'zh')}`;
+    const url = `./api/v1/reports/executive?days=${state.days || 30}${bq}&format=${fmt}${lq}`;
     window.open(url, '_blank', 'noopener');
   };
   document.getElementById('btn-ov-report-html')?.addEventListener('click', () => openExecutiveReport('html'));
@@ -2512,6 +2835,13 @@
 
   // --- v2.2 Ops Automation Center (Scheduler + Backups + Audit Trail) ---
   async function loadOpsCenter() {
+    if (state.auth?.demo_mode) {
+      const stb = document.getElementById('ops-sched-tbody');
+      if (stb) stb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-2);padding:18px;">Public Demo Sandbox: Scheduler controls, SQLite backups, and audit logs are restricted to Self-Hosted deployments. Executive HTML/MD reports above remain live.</td></tr>';
+      const atb = document.getElementById('ops-audit-tbody');
+      if (atb) atb.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:16px;">Audit Trail is protected in Public Demo mode.</td></tr>';
+      return;
+    }
     const [sc, au] = await Promise.all([
       api('./api/v1/ops/scheduler'),
       api('./api/v1/ops/audit-log?limit=80'),
@@ -2886,6 +3216,7 @@
     else if (k === 's') { e.preventDefault(); openLiveStreamDrawer(); }
     else if (k === 'r') { e.preventDefault(); document.getElementById('btn-refresh')?.click(); }
     else if (k === 't') { e.preventDefault(); document.getElementById('btn-theme')?.click(); }
+    else if (k === 'l') { e.preventDefault(); document.getElementById('btn-lang')?.click(); }
   });
 
   document.getElementById('btn-sb-collapse').onclick = () => {
@@ -3269,6 +3600,14 @@
   async function loadLLMGatewayConfig() {
     const provSel = document.getElementById('llm-provider');
     if (!provSel) return;
+    if (state.auth?.demo_mode) {
+      provSel.innerHTML = '<option value="deterministic">Deterministic Local Rules (Demo Sandbox)</option>';
+      const badge = document.getElementById('llm-mode-badge');
+      if (badge) { badge.textContent = 'Demo Sandbox · Protected'; badge.className = 'badge info mono'; }
+      const msg = document.getElementById('llm-status-msg');
+      if (msg) msg.textContent = 'BYOK LLM key storage is disabled in Public Demo mode. Deploy self-hosted to connect DeepSeek, Qwen, OpenAI, Gemini, or Ollama.';
+      return;
+    }
     const cfg = await api('./api/v1/llm/config');
     state.llmPresets = cfg.presets || [];
     provSel.innerHTML = state.llmPresets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
@@ -3527,10 +3866,48 @@
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('v54_omni_theme', state.theme);
     document.documentElement.setAttribute('data-theme', state.theme);
-  if (state.sbCollapsed) document.getElementById('app-shell')?.classList.add('sb-collapsed');
+    if (state.sbCollapsed) document.getElementById('app-shell')?.classList.add('sb-collapsed');
     syncIframe();
-    showToast(state.theme === 'dark' ? '已切换深色主题' : '已切换浅色主题');
+    showToast(tr(state.theme === 'dark' ? '已切换深色主题' : '已切换浅色主题', state.theme === 'dark' ? 'Switched to Dark Theme' : 'Switched to Light Theme'));
   };
+
+  function switchShellLang(nextLang, silent = false) {
+    state.lang = setHelmLang(nextLang);
+    syncUrlHash();
+    applyShellDomI18n(state.lang);
+    syncIframe();
+    // Re-render SVG charts so axis units (M/K vs 万/亿) & legends switch instantaneously
+    if (!document.getElementById('pane-overview').classList.contains('hidden') && state.overview) {
+      renderOverviewChart();
+      renderOverviewBrandBar();
+      renderOverviewChannelsAndBots();
+      renderAttrTable();
+      applyShellDomI18n(state.lang);
+    } else if (!document.getElementById('pane-analytics').classList.contains('hidden') && state.analyticsData) {
+      renderAnalyticsTrend();
+      renderAnalyticsBrandComparison();
+      renderAnalyticsFunnel();
+      renderAnalyticsBreakdown();
+      renderAnalyticsLeads();
+      applyShellDomI18n(state.lang);
+    }
+    if (!silent) showToast(state.lang === 'en' ? 'Switched to English' : '已切换为简体中文');
+  }
+
+  document.getElementById('btn-lang')?.addEventListener('click', () => {
+    switchShellLang(state.lang === 'en' ? 'zh' : 'en', false);
+  });
+
+  // Auto-translate newly rendered dynamic DOM fragments whenever English mode is active
+  if (typeof MutationObserver !== 'undefined') {
+    let _shellI18nTimer = null;
+    const _shellObs = new MutationObserver(() => {
+      if (_shellI18nBusy || state.lang !== 'en') return;
+      clearTimeout(_shellI18nTimer);
+      _shellI18nTimer = setTimeout(() => applyShellDomI18n('en'), 45);
+    });
+    _shellObs.observe(document.body, { childList: true, subtree: true });
+  }
 
   document.getElementById('btn-refresh').onclick = () => {
     if (!document.getElementById('pane-overview').classList.contains('hidden')) loadOverview();
@@ -3629,11 +4006,15 @@
       state.activeRole = state.workspaces[0].id;
     }
     document.cookie = `via54_role=${encodeURIComponent(state.activeRole)}; path=/; SameSite=Lax`;
+    if (hParams.lang && (hParams.lang === 'en' || hParams.lang === 'zh')) {
+      state.lang = setHelmLang(hParams.lang);
+    }
     renderRoleSwitcher();
     renderRoleSidebar();
     await loadBrandOptions();
     updateIoLinks();
     openNavById(state.activeNavId);
+    applyShellDomI18n(state.lang);
   }
 
   async function applyUrlHashNavigation() {

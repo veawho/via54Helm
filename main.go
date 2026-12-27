@@ -1174,6 +1174,14 @@ func (h *HubServer) handleMCP(w http.ResponseWriter, r *http.Request) {
 		if args == nil {
 			args = map[string]interface{}{}
 		}
+		if isDemoMode() && !isDemoReadOnlyMCPTool(toolName) {
+			writeJSON(w, http.StatusForbidden, map[string]interface{}{
+				"jsonrpc": "2.0",
+				"id":      req.ID,
+				"error":   map[string]interface{}{"code": -32003, "message": "Demo Mode Read-Only Guard: tool is restricted in public sandbox"},
+			})
+			return
+		}
 		if toolName == "hub__list_modules" {
 			h.mu.RLock()
 			list := make([]*RegisteredModule, 0, len(h.modules))
@@ -1181,6 +1189,9 @@ func (h *HubServer) handleMCP(w http.ResponseWriter, r *http.Request) {
 				list = append(list, m)
 			}
 			h.mu.RUnlock()
+			if isDemoMode() {
+				list = demoSanitizeModules(list)
+			}
 			writeMCPResult(w, req.ID, list)
 			return
 		}
@@ -1476,6 +1487,9 @@ func (h *HubServer) Handler() http.Handler {
 		}
 		h.mu.Unlock()
 		sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })
+		if isDemoMode() {
+			list = demoSanitizeModules(list)
+		}
 		writeJSON(w, http.StatusOK, map[string]interface{}{"count": len(list), "modules": list})
 	})
 
@@ -1791,10 +1805,11 @@ func (h *HubServer) Handler() http.Handler {
 		}
 		brandID := strings.TrimSpace(r.URL.Query().Get("brand_id"))
 		format := strings.TrimSpace(r.URL.Query().Get("format"))
+		lang := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("lang")))
 		if format == "" {
 			format = "html"
 		}
-		ct, body := h.GenerateExecutiveReport(days, brandID, format)
+		ct, body := h.GenerateExecutiveReportWithLang(days, brandID, format, lang)
 		w.Header().Set("Content-Type", ct)
 		if format == "md" {
 			w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="via54-report-%s-%dd.md"`, strings.ReplaceAll(brandID, "/", "_"), days))
@@ -2206,8 +2221,18 @@ func (h *HubServer) Handler() http.Handler {
 			req.URL.Path = singleJoiningSlash(targetURL.Path, subPath)
 			req.Header.Set("X-Forwarded-Prefix", "/m/"+modID)
 			req.Host = targetURL.Host
+			if isDemoMode() {
+				req.Header.Del("Accept-Encoding")
+			}
+		}
+		if isDemoMode() {
+			proxy.ModifyResponse = demoSanitizeProxyResponse
 		}
 		proxy.ErrorHandler = func(rw http.ResponseWriter, req *http.Request, pErr error) {
+			if isDemoMode() {
+				writeJSON(rw, http.StatusBadGateway, map[string]string{"error": "upstream module temporarily unavailable"})
+				return
+			}
 			writeJSON(rw, http.StatusBadGateway, map[string]string{"error": "upstream module unreachable: " + pErr.Error()})
 		}
 		proxy.ServeHTTP(w, r)
@@ -2232,15 +2257,24 @@ func (h *HubServer) Handler() http.Handler {
 	mux.Handle("/", fileSrv)
 
 	rbacWrapped := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if isDemoMode() && !demoSandboxAllow(r) {
-			if r.Body != nil {
-				_, _ = io.CopyN(io.Discard, r.Body, 1<<20)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		if isDemoMode() {
+			if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/m/") {
+				w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
 			}
-			writeJSON(w, http.StatusForbidden, map[string]interface{}{
-				"demo_mode": true,
-				"error":     "公开交互 Demo 已启用安全只读保护：支持全量多品牌图表筛选、MCG/All-EO/SocialROI 实时测算与 14 端预览；完整读写与企业私有部署请访问 https://via54.net/index/services.html",
-			})
-			return
+			if !demoSandboxAllow(r) {
+				if r.Body != nil {
+					_, _ = io.CopyN(io.Discard, r.Body, 1<<20)
+				}
+				writeJSON(w, http.StatusForbidden, map[string]interface{}{
+					"demo_mode": true,
+					"protected": true,
+					"error":     "Public Demo Read-Only & Core-IP Guard: administrative endpoints, backups, configs, and proprietary algorithm weights are protected. Full self-hosted edition: https://via54.net/index/services.html",
+				})
+				return
+			}
 		}
 		if ok, code, msg := h.EnforceRBAC(r); !ok {
 			if r.Body != nil {
@@ -2258,42 +2292,6 @@ func (h *HubServer) Handler() http.Handler {
 func isDemoMode() bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv("VIA54_DEMO_MODE")))
 	return v == "1" || v == "true" || v == "yes"
-}
-
-func demoSandboxAllow(r *http.Request) bool {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
-		return true
-	}
-	if r.Method != http.MethodPost {
-		return false
-	}
-	p := r.URL.Path
-	// Safe read-only / pure compute / simulation / preview endpoints allowed in public demo
-	allowed := []string{
-		"/api/v1/llm/complete",
-		"/mcp",
-		"/m/mcg-engine/api/v1/analyze",
-		"/m/geo-lab/api/v1/all-eo/evaluate",
-		"/m/geo-lab/api/v1/audit/html",
-		"/m/geo-lab/api/v1/audit/readiness",
-		"/m/geo-lab/api/v1/autogeo/rewrite",
-		"/m/geo-lab/api/v1/ecom/audit",
-		"/m/geo-lab/api/v1/ecom/jsonld/generate",
-		"/m/composer/api/v1/preview/render",
-		"/m/composer/api/v1/variants/generate",
-		"/m/composer/api/v1/audit/preflight",
-		"/m/composer/api/v1/mcg/analyze",
-		"/m/composer/api/v1/creative/alchemy",
-		"/m/composer/api/v1/visual/prompt",
-		"/m/via54-socialroi-pro/api/v1/evaluate",
-		"/m/socialroi-pro/api/v1/evaluate",
-	}
-	for _, a := range allowed {
-		if p == a {
-			return true
-		}
-	}
-	return false
 }
 
 func singleJoiningSlash(a, b string) string {

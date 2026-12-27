@@ -480,6 +480,11 @@ func (h *HubServer) ListBackupSnapshots() []map[string]interface{} {
 // --- Executive Weekly Report Generator (Markdown / Printable HTML-PDF) ---
 
 func (h *HubServer) GenerateExecutiveReport(days int, brandID, format string) (string, string) {
+	return h.GenerateExecutiveReportWithLang(days, brandID, format, "zh")
+}
+
+func (h *HubServer) GenerateExecutiveReportWithLang(days int, brandID, format, lang string) (string, string) {
+	isEN := strings.HasPrefix(strings.ToLower(strings.TrimSpace(lang)), "en")
 	if days <= 0 {
 		days = 30
 	}
@@ -515,6 +520,9 @@ func (h *HubServer) GenerateExecutiveReport(days int, brandID, format string) (s
 	}
 
 	brandLabel := "全部品牌空间"
+	if isEN {
+		brandLabel = "All Brand Workspaces"
+	}
 	if brandID != "" && brandID != "all" {
 		if b, ok := h.brands.Get(brandID); ok {
 			brandLabel = b.Name
@@ -532,45 +540,88 @@ func (h *HubServer) GenerateExecutiveReport(days int, brandID, format string) (s
 	mcgLine := "MCG Core v1.0 (FRESH)"
 	if mcgSt != nil {
 		bnb, _ := mcgSt["brand_vs_nonbrand"].(map[string]interface{})
-		mcgLine = fmt.Sprintf("MCG Core v%v · 状态 %v · SHA %v · 品牌词引用 %v%% vs 非品牌词 %v%%",
-			mcgSt["algo_version"], mcgSt["overall_status"], mcgSt["weights_sha256"],
-			bnb["brand_rate_pct"], bnb["nonbrand_rate_pct"])
+		if isDemoMode() {
+			if isEN {
+				mcgLine = fmt.Sprintf("MCG Core v%v · Status %v · Brand Citation %v%% vs Non-Brand %v%%",
+					mcgSt["algo_version"], mcgSt["overall_status"], bnb["brand_rate_pct"], bnb["nonbrand_rate_pct"])
+			} else {
+				mcgLine = fmt.Sprintf("MCG Core v%v · 状态 %v · 品牌词引用 %v%% vs 非品牌词 %v%%",
+					mcgSt["algo_version"], mcgSt["overall_status"], bnb["brand_rate_pct"], bnb["nonbrand_rate_pct"])
+			}
+		} else if isEN {
+			mcgLine = fmt.Sprintf("MCG Core v%v · Status %v · SHA %v · Brand %v%% vs Non-Brand %v%%",
+				mcgSt["algo_version"], mcgSt["overall_status"], mcgSt["weights_sha256"],
+				bnb["brand_rate_pct"], bnb["nonbrand_rate_pct"])
+		} else {
+			mcgLine = fmt.Sprintf("MCG Core v%v · 状态 %v · SHA %v · 品牌词引用 %v%% vs 非品牌词 %v%%",
+				mcgSt["algo_version"], mcgSt["overall_status"], mcgSt["weights_sha256"],
+				bnb["brand_rate_pct"], bnb["nonbrand_rate_pct"])
+		}
 	}
 
 	var md strings.Builder
 	nowStr := time.Now().Format("2006-01-02 15:04")
-	md.WriteString(fmt.Sprintf("# via54Helm 纬舵 · 全域增长与 GEO 经营复盘报告\n\n"))
-	md.WriteString(fmt.Sprintf("- **统计周期**：近 %d 天（生成时间：%s）\n", days, nowStr))
-	md.WriteString(fmt.Sprintf("- **品牌空间**：%s\n", brandLabel))
-	md.WriteString(fmt.Sprintf("- **核心算法锚点**：%s\n\n", mcgLine))
-
-	md.WriteString("## 一、核心经营指标总览\n\n")
-	md.WriteString("| 指标 | 数值 | 说明 |\n| :--- | ---: | :--- |\n")
-	md.WriteString(fmt.Sprintf("| 内容资产总数 | %v | 已分发 %v 篇 |\n", kpis["contents"], kpis["published_content"]))
-	md.WriteString(fmt.Sprintf("| 社媒平台总曝光 | %v | 点赞 %v · 评论 %v |\n", kpis["platform_views"], kpis["platform_likes"], kpis["platform_comments"]))
-	md.WriteString(fmt.Sprintf("| 官网真人访问 | %v | 独立 IP %v（已剔除爬虫） |\n", kpis["visits"], kpis["unique_ips"]))
-	md.WriteString(fmt.Sprintf("| 全电商累计 GMV | ¥%.0f | 成交订单 %v · 监控商详 %v 款 |\n", toFloat64(kpis["ecom_gmv_rmb"]), kpis["ecom_orders"], kpis["ecom_pages_count"]))
-	md.WriteString(fmt.Sprintf("| AI 爬虫抓取 / 引用确认 | %v / %v | GEO 健康分 %v/100 |\n", kpis["ai_crawls"], kpis["geo_cited"], health["geo_score"]))
-	md.WriteString(fmt.Sprintf("| 归因线索 / 成交营收 | %v (高意向 %v) / ¥%.0f | 成交 %v 笔 · 转化健康分 %v/100 |\n\n", kpis["leads"], kpis["hot_leads"], toFloat64(kpis["revenue_rmb"]), kpis["conversions"], health["conversion_health"]))
-
-	md.WriteString("## 二、活跃渠道贡献排行\n\n| 渠道 | 曝光 | 访客 | 线索 | 综合事件 |\n| :--- | ---: | ---: | ---: | ---: |\n")
-	for i, c := range byChan {
-		if i >= 12 {
-			break
+	if isEN {
+		md.WriteString("# via54Helm · Executive Growth & GEO Performance Report\n\n")
+		md.WriteString(fmt.Sprintf("- **Window**: Last %d days (Generated: %s)\n", days, nowStr))
+		md.WriteString(fmt.Sprintf("- **Brand Workspace**: %s\n", brandLabel))
+		md.WriteString(fmt.Sprintf("- **Core Engine**: %s\n\n", mcgLine))
+		md.WriteString("## 1. Core KPI Summary\n\n| Metric | Value | Notes |\n| :--- | ---: | :--- |\n")
+		md.WriteString(fmt.Sprintf("| Content Assets | %v | %v published |\n", kpis["contents"], kpis["published_content"]))
+		md.WriteString(fmt.Sprintf("| Social Reach | %v | Likes %v · Comments %v |\n", kpis["platform_views"], kpis["platform_likes"], kpis["platform_comments"]))
+		md.WriteString(fmt.Sprintf("| Verified Human Visits | %v | %v unique IPs (bots filtered) |\n", kpis["visits"], kpis["unique_ips"]))
+		md.WriteString(fmt.Sprintf("| Omni E-Commerce GMV | ¥%.0f | %v orders · %v tracked SKUs |\n", toFloat64(kpis["ecom_gmv_rmb"]), kpis["ecom_orders"], kpis["ecom_pages_count"]))
+		md.WriteString(fmt.Sprintf("| AI Crawls / Verified Citations | %v / %v | GEO Health %v/100 |\n", kpis["ai_crawls"], kpis["geo_cited"], health["geo_score"]))
+		md.WriteString(fmt.Sprintf("| Attributed Leads / Revenue | %v (%v HOT) / ¥%.0f | %v deals · Conversion Health %v/100 |\n\n", kpis["leads"], kpis["hot_leads"], toFloat64(kpis["revenue_rmb"]), kpis["conversions"], health["conversion_health"]))
+		md.WriteString("## 2. Channel Contribution Ranking\n\n| Channel | Views | Visits | Leads | Events |\n| :--- | ---: | ---: | ---: | ---: |\n")
+		for i, c := range byChan {
+			if i >= 12 {
+				break
+			}
+			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | %v |\n", c["channel"], c["views"], c["visits"], c["leads"], c["hits"]))
 		}
-		md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | %v |\n", c["channel"], c["views"], c["visits"], c["leads"], c["hits"]))
-	}
-	md.WriteString("\n## 三、核心内容资产归因明细（Top 15）\n\n| 内容标题 | 访客 | AI 引用 | 线索 | 归因营收 |\n| :--- | ---: | ---: | ---: | ---: |\n")
-	for i, it := range topItems {
-		if i >= 15 {
-			break
+		md.WriteString("\n## 3. Top Content Attribution Ledger (Top 15)\n\n| Title | Visits | AI Citations | Leads | Revenue |\n| :--- | ---: | ---: | ---: | ---: |\n")
+		for i, it := range topItems {
+			if i >= 15 {
+				break
+			}
+			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | ¥%.0f |\n", it["title"], it["visits"], it["geo_cited_count"], it["leads"], toFloat64(it["revenue_rmb"])))
 		}
-		md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | ¥%.0f |\n", it["title"], it["visits"], it["geo_cited_count"], it["leads"], toFloat64(it["revenue_rmb"])))
+		md.WriteString("\n---\n*Generated automatically by via54Helm v3.0 · via54MCG Core v1.0 Attribution Event Spine.*\n")
+	} else {
+		md.WriteString(fmt.Sprintf("# via54Helm 纬舵 · 全域增长与 GEO 经营复盘报告\n\n"))
+		md.WriteString(fmt.Sprintf("- **统计周期**：近 %d 天（生成时间：%s）\n", days, nowStr))
+		md.WriteString(fmt.Sprintf("- **品牌空间**：%s\n", brandLabel))
+		md.WriteString(fmt.Sprintf("- **核心算法锚点**：%s\n\n", mcgLine))
+
+		md.WriteString("## 一、核心经营指标总览\n\n")
+		md.WriteString("| 指标 | 数值 | 说明 |\n| :--- | ---: | :--- |\n")
+		md.WriteString(fmt.Sprintf("| 内容资产总数 | %v | 已分发 %v 篇 |\n", kpis["contents"], kpis["published_content"]))
+		md.WriteString(fmt.Sprintf("| 社媒平台总曝光 | %v | 点赞 %v · 评论 %v |\n", kpis["platform_views"], kpis["platform_likes"], kpis["platform_comments"]))
+		md.WriteString(fmt.Sprintf("| 官网真人访问 | %v | 独立 IP %v（已剔除爬虫） |\n", kpis["visits"], kpis["unique_ips"]))
+		md.WriteString(fmt.Sprintf("| 全电商累计 GMV | ¥%.0f | 成交订单 %v · 监控商详 %v 款 |\n", toFloat64(kpis["ecom_gmv_rmb"]), kpis["ecom_orders"], kpis["ecom_pages_count"]))
+		md.WriteString(fmt.Sprintf("| AI 爬虫抓取 / 引用确认 | %v / %v | GEO 健康分 %v/100 |\n", kpis["ai_crawls"], kpis["geo_cited"], health["geo_score"]))
+		md.WriteString(fmt.Sprintf("| 归因线索 / 成交营收 | %v (高意向 %v) / ¥%.0f | 成交 %v 笔 · 转化健康分 %v/100 |\n\n", kpis["leads"], kpis["hot_leads"], toFloat64(kpis["revenue_rmb"]), kpis["conversions"], health["conversion_health"]))
+
+		md.WriteString("## 二、活跃渠道贡献排行\n\n| 渠道 | 曝光 | 访客 | 线索 | 综合事件 |\n| :--- | ---: | ---: | ---: | ---: |\n")
+		for i, c := range byChan {
+			if i >= 12 {
+				break
+			}
+			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | %v |\n", c["channel"], c["views"], c["visits"], c["leads"], c["hits"]))
+		}
+		md.WriteString("\n## 三、核心内容资产归因明细（Top 15）\n\n| 内容标题 | 访客 | AI 引用 | 线索 | 归因营收 |\n| :--- | ---: | ---: | ---: | ---: |\n")
+		for i, it := range topItems {
+			if i >= 15 {
+				break
+			}
+			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | ¥%.0f |\n", it["title"], it["visits"], it["geo_cited_count"], it["leads"], toFloat64(it["revenue_rmb"])))
+		}
+		md.WriteString("\n---\n*本报告由 via54Helm v3.0 · via54MCG Core v1.0 自动聚合真实归因事件流生成。*\n")
 	}
-	md.WriteString("\n---\n*本报告由 via54OmniHub v2.2 · via54-MCG Core v1.0 自动聚合真实归因事件流生成。*\n")
 
 	if strings.ToLower(format) == "html" {
-		return "text/html; charset=utf-8", h.renderVisualExecutiveReportHTML(days, brandID, brandLabel, nowStr, mcgLine, ov, kpis, health, byChan, topItems)
+		return "text/html; charset=utf-8", h.renderVisualExecutiveReportHTML(days, brandID, brandLabel, nowStr, mcgLine, ov, kpis, health, byChan, topItems, isEN)
 	}
 	return "text/markdown; charset=utf-8", md.String()
 }
@@ -624,8 +675,11 @@ func fmtCommaInt(v interface{}) string {
 	return string(out)
 }
 
-func buildReportTrendSVG(series []map[string]interface{}) string {
+func buildReportTrendSVG(series []map[string]interface{}, isEN bool) string {
 	if len(series) < 2 {
+		if isEN {
+			return `<div class="empty">Not enough time-series data for this window</div>`
+		}
 		return `<div class="empty">当前周期暂无可绘制的时间序列</div>`
 	}
 	w, h, pl, pr, pt, pb := 780.0, 178.0, 46.0, 16.0, 14.0, 26.0
@@ -662,6 +716,12 @@ func buildReportTrendSVG(series []map[string]interface{}) string {
 	lineV := "M" + strings.Join(ptsV, " L")
 	areaV := fmt.Sprintf("%s L%.1f,%.1f L%.1f,%.1f Z", lineV, pl+plotW, pt+plotH, pl, pt+plotH)
 	lineL := "M" + strings.Join(ptsL, " L")
+	leg1 := "全域触达趋势（曝光 + 访客归一化）"
+	leg2 := "高价值信号趋势（线索 + AI 引用归一化）"
+	if isEN {
+		leg1 = "Omni Reach Trend (Normalized Views + Visits)"
+		leg2 = "High-Intent Signals (Normalized Leads + AI Citations)"
+	}
 	return fmt.Sprintf(`<svg viewBox="0 0 %.0f %.0f" style="width:100%%;height:180px;display:block;">
 		<line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#e2e8f0" stroke-dasharray="3 3"/>
 		<line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#e2e8f0" stroke-dasharray="3 3"/>
@@ -672,16 +732,23 @@ func buildReportTrendSVG(series []map[string]interface{}) string {
 		%s
 	</svg>
 	<div style="display:flex;gap:16px;font-size:11.5px;color:#475569;margin-top:4px;">
-		<span><i style="display:inline-block;width:10px;height:3px;background:#0866ff;vertical-align:middle;margin-right:5px;"></i>全域触达趋势（曝光 + 访客归一化）</span>
-		<span><i style="display:inline-block;width:10px;height:3px;background:#059669;vertical-align:middle;margin-right:5px;"></i>高价值信号趋势（线索 + AI 引用归一化）</span>
-	</div>`, w, h, pl, pt, w-pr, pt, pl, pt+plotH/2, w-pr, pt+plotH/2, pl, pt+plotH, w-pr, pt+plotH, areaV, lineV, lineL, xLabs.String())
+		<span><i style="display:inline-block;width:10px;height:3px;background:#0866ff;vertical-align:middle;margin-right:5px;"></i>%s</span>
+		<span><i style="display:inline-block;width:10px;height:3px;background:#059669;vertical-align:middle;margin-right:5px;"></i>%s</span>
+	</div>`, w, h, pl, pt, w-pr, pt, pl, pt+plotH/2, w-pr, pt+plotH/2, pl, pt+plotH, w-pr, pt+plotH, areaV, lineV, lineL, xLabs.String(), leg1, leg2)
 }
 
 func (h *HubServer) renderVisualExecutiveReportHTML(
 	days int, brandID, brandLabel, nowStr, mcgLine string,
 	ov, kpis, health map[string]interface{},
 	byChan, topItems []map[string]interface{},
+	isEN bool,
 ) string {
+	tr := func(zh, en string) string {
+		if isEN {
+			return en
+		}
+		return zh
+	}
 	deltas, _ := ov["deltas"].(map[string]interface{})
 	rawSeries, _ := ov["series"].([]map[string]interface{})
 	if len(rawSeries) == 0 {
@@ -693,7 +760,7 @@ func (h *HubServer) renderVisualExecutiveReportHTML(
 			}
 		}
 	}
-	trendSVG := buildReportTrendSVG(rawSeries)
+	trendSVG := buildReportTrendSVG(rawSeries, isEN)
 
 	// Channel horizontal bars
 	var chanRows strings.Builder
@@ -719,11 +786,14 @@ func (h *HubServer) renderVisualExecutiveReportHTML(
 		chanRows.WriteString(fmt.Sprintf(`<div class="bar-row">
 			<div class="bar-lbl">%s</div>
 			<div class="bar-track"><div class="bar-fill" style="width:%.1f%%;"></div></div>
-			<div class="bar-val">曝光 %s · 访客 %s · 线索 %s</div>
-		</div>`, html.EscapeString(fmt.Sprint(c["channel"])), pct, fmtCommaInt(c["views"]), fmtCommaInt(c["visits"]), fmtCommaInt(c["leads"])))
+			<div class="bar-val">%s %s · %s %s · %s %s</div>
+		</div>`, html.EscapeString(fmt.Sprint(c["channel"])), pct,
+			tr("曝光", "Views"), fmtCommaInt(c["views"]),
+			tr("访客", "Visits"), fmtCommaInt(c["visits"]),
+			tr("线索", "Leads"), fmtCommaInt(c["leads"])))
 	}
 	if chanRows.Len() == 0 {
-		chanRows.WriteString(`<div class="empty">当前周期暂无渠道归因数据</div>`)
+		chanRows.WriteString(fmt.Sprintf(`<div class="empty">%s</div>`, tr("当前周期暂无渠道归因数据", "No channel attribution data in this window")))
 	}
 
 	// Competitor SoM PK from M5 geo-lab
@@ -743,21 +813,21 @@ func (h *HubServer) renderVisualExecutiveReportHTML(
 				isOurs, _ := m["is_ours"].(bool)
 				pct := toFloat64(m["som_pct"])
 				col := "#64748b"
-				tag := "竞品"
+				tag := tr("竞品", "Competitor")
 				if isOurs {
 					col = "#0866ff"
-					tag = "我方品牌"
+					tag = tr("我方品牌", "Our Brand")
 				}
 				somHTML.WriteString(fmt.Sprintf(`<div class="bar-row">
 					<div class="bar-lbl"><strong>%s</strong> <span class="pill" style="background:%s18;color:%s;">%s</span></div>
 					<div class="bar-track"><div class="bar-fill" style="width:%.1f%%;background:%s;"></div></div>
-					<div class="bar-val">SoM %.1f%% · 提及 %v 次</div>
-				</div>`, html.EscapeString(fmt.Sprint(m["name"])), col, col, tag, pct, col, pct, m["mentions"]))
+					<div class="bar-val">SoM %.1f%% · %s %v</div>
+				</div>`, html.EscapeString(fmt.Sprint(m["name"])), col, col, tag, pct, col, pct, tr("提及", "Mentions"), m["mentions"]))
 			}
 		}
 	}
 	if somHTML.Len() == 0 {
-		somHTML.WriteString(`<div class="empty">暂无竞品 AI 声量抽检样本（可在 M5 GEO 实验室启动竞品雷达抽检）</div>`)
+		somHTML.WriteString(fmt.Sprintf(`<div class="empty">%s</div>`, tr("暂无竞品 AI 声量抽检样本（可在 M5 GEO 实验室启动竞品雷达抽检）", "No competitor Share-of-Model samples yet (run Competitor Radar in M5 GEO Lab)")))
 	}
 
 	// Top contents rows
@@ -771,26 +841,43 @@ func (h *HubServer) renderVisualExecutiveReportHTML(
 			fmtCommaInt(it["visits"]), fmtCommaInt(it["geo_cited_count"]), fmtCommaInt(it["leads"]), fmtCommaInt(it["revenue_rmb"])))
 	}
 	if itemRows.Len() == 0 {
-		itemRows.WriteString(`<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">暂无内容归因明细</td></tr>`)
+		itemRows.WriteString(fmt.Sprintf(`<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">%s</td></tr>`, tr("暂无内容归因明细", "No content attribution rows yet")))
 	}
 
 	// Auto-generated Strategic Next-7-Day Action Plan
 	var actions strings.Builder
 	hotLeads := int(toFloat64(kpis["hot_leads"]))
 	if hotLeads > 0 {
-		actions.WriteString(fmt.Sprintf(`<div class="act-item p0"><span class="pill err">P0 紧急</span><strong>优先消化 %d 条高意向 HOT 线索</strong>：建议销售团队 15 分钟内通过 M7 线索库跟进并回写成交额，提升归因转化健康度（当前 %v/100）。</div>`, hotLeads, health["conversion_health"]))
+		if isEN {
+			actions.WriteString(fmt.Sprintf(`<div class="act-item p0"><span class="pill err">P0 Urgent</span><strong>Prioritize %d HOT leads</strong>: Assign sales follow-up in M7 Leads Bridge within 15 min and record deal values to boost Conversion Health (currently %v/100).</div>`, hotLeads, health["conversion_health"]))
+		} else {
+			actions.WriteString(fmt.Sprintf(`<div class="act-item p0"><span class="pill err">P0 紧急</span><strong>优先消化 %d 条高意向 HOT 线索</strong>：建议销售团队 15 分钟内通过 M7 线索库跟进并回写成交额，提升归因转化健康度（当前 %v/100）。</div>`, hotLeads, health["conversion_health"]))
+		}
 	}
 	if somData != nil {
 		if oursPct := toFloat64(somData["ours_som_pct"]); oursPct > 0 && oursPct < 65 {
-			actions.WriteString(fmt.Sprintf(`<div class="act-item p1"><span class="pill warn">P1 竞品防御</span><strong>我方 AI 声量占比 %.1f%%，存在竞品分流</strong>：建议针对 M5 竞品截胡词条补充「实测数据表 + FAQPage Schema」，在 11 天 AI 引用半衰期内抢回首选引用。</div>`, oursPct))
+			if isEN {
+				actions.WriteString(fmt.Sprintf(`<div class="act-item p1"><span class="pill warn">P1 Defense</span><strong>AI Share-of-Model is %.1f%%</strong>: Add empirical comparison tables + FAQPage Schema to high-intent pages within the 11-day AI citation half-life window.</div>`, oursPct))
+			} else {
+				actions.WriteString(fmt.Sprintf(`<div class="act-item p1"><span class="pill warn">P1 竞品防御</span><strong>我方 AI 声量占比 %.1f%%，存在竞品分流</strong>：建议针对 M5 竞品截胡词条补充「实测数据表 + FAQPage Schema」，在 11 天 AI 引用半衰期内抢回首选引用。</div>`, oursPct))
+			}
 		}
 	}
 	if len(byChan) > 0 {
-		actions.WriteString(fmt.Sprintf(`<div class="act-item p1"><span class="pill ok">P1 放量增长</span><strong>加码主力高效渠道「%s」</strong>：该渠道综合贡献居首，建议用 M1 创作工坊 + M8 MCG 算法 A/B 实验室筛选 >80 分母本，同步 14 端变体分发。</div>`, html.EscapeString(fmt.Sprint(byChan[0]["channel"]))))
+		if isEN {
+			actions.WriteString(fmt.Sprintf(`<div class="act-item p1"><span class="pill ok">P1 Scale</span><strong>Double down on top channel "%s"</strong>: Use M1 Studio + M8 MCG A/B Lab to pick >80-score master copy and distribute across 14 endpoints.</div>`, html.EscapeString(fmt.Sprint(byChan[0]["channel"]))))
+		} else {
+			actions.WriteString(fmt.Sprintf(`<div class="act-item p1"><span class="pill ok">P1 放量增长</span><strong>加码主力高效渠道「%s」</strong>：该渠道综合贡献居首，建议用 M1 创作工坊 + M8 MCG 算法 A/B 实验室筛选 >80 分母本，同步 14 端变体分发。</div>`, html.EscapeString(fmt.Sprint(byChan[0]["channel"]))))
+		}
 	}
-	actions.WriteString(`<div class="act-item"><span class="pill info">P2 护城河</span><strong>执行 L1 7d/11d 刷新节律</strong>：按 M2 排期日历中的 ↻D11 节点对高价值正文更新最新实测数据与时间戳，防止主流 AI 搜索引擎引用率自然衰减。</div>`)
+	if isEN {
+		actions.WriteString(`<div class="act-item"><span class="pill info">P2 Moat</span><strong>Run L1 7d/11d Refresh Cadence</strong>: Refresh top evergreen assets with new empirical data and timestamps on D11 intervals to counter AI citation decay.</div>`)
+	} else {
+		actions.WriteString(`<div class="act-item"><span class="pill info">P2 护城河</span><strong>执行 L1 7d/11d 刷新节律</strong>：按 M2 排期日历中的 ↻D11 节点对高价值正文更新最新实测数据与时间戳，防止主流 AI 搜索引擎引用率自然衰减。</div>`)
+	}
 
-	return fmt.Sprintf(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>via54Helm 纬舵 · 董事会级经营复盘报告 - %s</title>
+	htmlLang := tr("zh-CN", "en")
+	return fmt.Sprintf(`<!doctype html><html lang="%s"><head><meta charset="utf-8"><title>%s - %s</title>
 <style>
 @page { size: A4; margin: 14mm; }
 * { box-sizing: border-box; }
@@ -828,64 +915,80 @@ td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
 @media print { body { background:#fff; padding:0; } .toolbar { display:none; } .sheet { border:none; box-shadow:none; padding:0; } }
 </style></head><body>
 <div class="toolbar">
-  <div><strong>via54Helm v3.0 · 董事会级经营与 GEO 可视化复盘报告</strong> <span class="meta">（纯内联 SVG 矢量图表，支持直接另存为高清 PDF）</span></div>
-  <button class="btn" onclick="window.print()">打印 / 另存为 PDF</button>
+  <div><strong>%s</strong> <span class="meta">%s</span></div>
+  <button class="btn" onclick="window.print()">%s</button>
 </div>
 <div class="sheet">
   <div class="cover">
     <div>
-      <h1>%s · 全域增长与 GEO 经营复盘报告</h1>
-      <div class="meta">统计周期：<strong>近 %d 天</strong> · 生成时间：%s · 核心算法：%s</div>
+      <h1>%s · %s</h1>
+      <div class="meta">%s <strong>%d%s</strong> · %s %s · %s %s</div>
     </div>
     <div style="text-align:right;">
-      <span class="pill info">GEO 健康 %v/100</span>
-      <span class="pill ok">转化健康 %v/100</span>
+      <span class="pill info">%s %v/100</span>
+      <span class="pill ok">%s %v/100</span>
     </div>
   </div>
 
   <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-l"><span>内容资产</span><span class="pill info">创作库</span></div><div class="kpi-v">%s</div><div class="kpi-f">已分发 %s 篇</div></div>
-    <div class="kpi"><div class="kpi-l"><span>全电商累计 GMV</span><span class="pill ok">全平台</span></div><div class="kpi-v">¥%s</div><div class="kpi-f">%s 笔成交 · %s 款商详</div></div>
-    <div class="kpi"><div class="kpi-l"><span>官网真人访问</span>%s</div><div class="kpi-v">%s</div><div class="kpi-f">%s 独立 IP（已剔除爬虫）</div></div>
-    <div class="kpi"><div class="kpi-l"><span>社媒平台曝光</span>%s</div><div class="kpi-v">%s</div><div class="kpi-f">点赞 %s · 评论 %s</div></div>
-    <div class="kpi"><div class="kpi-l"><span>AI 爬虫与引用</span>%s</div><div class="kpi-v">%s / %s</div><div class="kpi-f">爬虫抓取 / AI 引用确认</div></div>
-    <div class="kpi"><div class="kpi-l"><span>归因线索与营收</span>%s</div><div class="kpi-v">¥%s</div><div class="kpi-f">%s 线索（%s 高意向）· %s 成交</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span><span class="pill info">%s</span></div><div class="kpi-v">%s</div><div class="kpi-f">%s %s</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span><span class="pill ok">%s</span></div><div class="kpi-v">¥%s</div><div class="kpi-f">%s %s · %s %s</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">%s</div><div class="kpi-f">%s %s</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">%s</div><div class="kpi-f">%s %s · %s %s</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">%s / %s</div><div class="kpi-f">%s</div></div>
+    <div class="kpi"><div class="kpi-l"><span>%s</span>%s</div><div class="kpi-v">¥%s</div><div class="kpi-f">%s %s (%s HOT) · %s %s</div></div>
   </div>
 
-  <h2>一、全域触达与高价值信号趋势</h2>
+  <h2>%s</h2>
   <div class="sec-box">%s</div>
 
-  <h2>二、活跃渠道贡献排行</h2>
+  <h2>%s</h2>
   <div class="sec-box">%s</div>
 
-  <h2>三、AI 搜索引擎声量占比 (SoM) 与竞品雷达</h2>
+  <h2>%s</h2>
   <div class="sec-box">%s</div>
 
-  <h2>四、高价值内容全链路归因明细 (Top 12)</h2>
+  <h2>%s</h2>
   <div class="sec-box" style="padding:0;overflow:hidden;">
     <table>
-      <thead><tr><th>#</th><th>内容标题</th><th class="num">真人访客</th><th class="num">AI 引用</th><th class="num">客户线索</th><th class="num">归因营收</th></tr></thead>
+      <thead><tr><th>#</th><th>%s</th><th class="num">%s</th><th class="num">%s</th><th class="num">%s</th><th class="num">%s</th></tr></thead>
       <tbody>%s</tbody>
     </table>
   </div>
 
-  <h2>五、下 7 天经营与 GEO 优先行动清单（数据自动推导）</h2>
+  <h2>%s</h2>
   <div>%s</div>
 
   <div class="foot">
-    <span>via54Helm v3.0 · via54MCG Core v1.0 实时归因总线</span>
-    <span>严格基于真实采集数据生成 · 零硬编码伪造数据</span>
+    <span>%s</span>
+    <span>%s</span>
   </div>
 </div>
 </body></html>`,
-		html.EscapeString(brandLabel), html.EscapeString(brandLabel), days, html.EscapeString(nowStr), html.EscapeString(mcgLine),
-		health["geo_score"], health["conversion_health"],
-		fmtCommaInt(kpis["contents"]), fmtCommaInt(kpis["published_content"]),
-		fmtCommaInt(kpis["ecom_gmv_rmb"]), fmtCommaInt(kpis["ecom_orders"]), fmtCommaInt(kpis["ecom_pages_count"]),
-		fmtReportDelta(deltas["visits"]), fmtCommaInt(kpis["visits"]), fmtCommaInt(kpis["unique_ips"]),
-		fmtReportDelta(deltas["platform_views"]), fmtCommaInt(kpis["platform_views"]), fmtCommaInt(kpis["platform_likes"]), fmtCommaInt(kpis["platform_comments"]),
-		fmtReportDelta(deltas["ai_crawls"]), fmtCommaInt(kpis["ai_crawls"]), fmtCommaInt(kpis["geo_cited"]),
-		fmtReportDelta(deltas["revenue_rmb"]), fmtCommaInt(kpis["revenue_rmb"]), fmtCommaInt(kpis["leads"]), fmtCommaInt(kpis["hot_leads"]), fmtCommaInt(kpis["conversions"]),
-		trendSVG, chanRows.String(), somHTML.String(), itemRows.String(), actions.String(),
+		htmlLang, tr("via54Helm 纬舵 · 董事会级经营复盘报告", "via54Helm · Executive Growth & GEO Report"), html.EscapeString(brandLabel),
+		tr("via54Helm v3.0 · 董事会级经营与 GEO 可视化复盘报告", "via54Helm v3.0 · Executive Growth & GEO Visual Report"),
+		tr("（纯内联 SVG 矢量图表，支持直接另存为高清 PDF）", "(Pure inline SVG charts — print or save to PDF directly)"),
+		tr("打印 / 另存为 PDF", "Print / Save PDF"),
+		html.EscapeString(brandLabel), tr("全域增长与 GEO 经营复盘报告", "Omni-Channel Growth & GEO Report"),
+		tr("统计周期：近", "Window: Last"), days, tr(" 天", "d"),
+		tr("生成时间：", "Generated:"), html.EscapeString(nowStr),
+		tr("核心算法：", "Core Engine:"), html.EscapeString(mcgLine),
+		tr("GEO 健康", "GEO Health"), health["geo_score"],
+		tr("转化健康", "Conv Health"), health["conversion_health"],
+		tr("内容资产", "Content Assets"), tr("创作库", "Studio"), fmtCommaInt(kpis["contents"]), tr("已分发", "Published"), fmtCommaInt(kpis["published_content"]),
+		tr("全电商累计 GMV", "Omni E-Com GMV"), tr("全平台", "19 Channels"), fmtCommaInt(kpis["ecom_gmv_rmb"]), fmtCommaInt(kpis["ecom_orders"]), tr("笔成交", "orders"), fmtCommaInt(kpis["ecom_pages_count"]), tr("款商详", "SKUs"),
+		tr("官网真人访问", "Human Visits"), fmtReportDelta(deltas["visits"]), fmtCommaInt(kpis["visits"]), fmtCommaInt(kpis["unique_ips"]), tr("独立 IP（已剔除爬虫）", "unique IPs (bots filtered)"),
+		tr("社媒平台曝光", "Social Reach"), fmtReportDelta(deltas["platform_views"]), fmtCommaInt(kpis["platform_views"]), tr("点赞", "Likes"), fmtCommaInt(kpis["platform_likes"]), tr("评论", "Comments"), fmtCommaInt(kpis["platform_comments"]),
+		tr("AI 爬虫与引用", "AI Crawls & Citations"), fmtReportDelta(deltas["ai_crawls"]), fmtCommaInt(kpis["ai_crawls"]), fmtCommaInt(kpis["geo_cited"]), tr("爬虫抓取 / AI 引用确认", "AI bot crawls / verified citations"),
+		tr("归因线索与营收", "Attributed Revenue"), fmtReportDelta(deltas["revenue_rmb"]), fmtCommaInt(kpis["revenue_rmb"]), fmtCommaInt(kpis["leads"]), tr("线索", "leads"), fmtCommaInt(kpis["hot_leads"]), fmtCommaInt(kpis["conversions"]), tr("成交", "deals"),
+		tr("一、全域触达与高价值信号趋势", "1. Omni Reach & High-Intent Signal Trend"), trendSVG,
+		tr("二、活跃渠道贡献排行", "2. Active Channel Contribution Ranking"), chanRows.String(),
+		tr("三、AI 搜索引擎声量占比 (SoM) 与竞品雷达", "3. AI Share-of-Model (SoM) & Competitor Radar"), somHTML.String(),
+		tr("四、高价值内容全链路归因明细 (Top 12)", "4. Top Content Attribution Ledger (Top 12)"),
+		tr("内容标题", "Title"), tr("真人访客", "Visits"), tr("AI 引用", "AI Cited"), tr("客户线索", "Leads"), tr("归因营收", "Revenue"),
+		itemRows.String(),
+		tr("五、下 7 天经营与 GEO 优先行动清单（数据自动推导）", "5. Next 7-Day Strategic Growth & GEO Action Plan"), actions.String(),
+		tr("via54Helm v3.0 · via54MCG Core v1.0 实时归因总线", "via54Helm v3.0 · via54MCG Core v1.0 Attribution Spine"),
+		tr("严格基于真实采集数据生成 · 零硬编码伪造数据", "Generated strictly from real captured telemetry"),
 	)
 }
