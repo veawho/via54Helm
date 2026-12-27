@@ -1373,11 +1373,12 @@ func (h *HubServer) Handler() http.Handler {
 		h.mu.RUnlock()
 		writeJSON(w, http.StatusOK, map[string]interface{}{
 			"status":        "ok",
-			"service":       "via54-omnihub-core",
+			"service":       "via54-helm-core",
 			"version":       "3.0.0",
 			"mcg_core":      "1.0.0",
 			"llm_mode":      h.llm.PublicState()["active_mode"],
 			"auth_enforced": h.apiToken != "",
+			"demo_mode":     isDemoMode(),
 			"modules":       modCount,
 			"events":        evCount,
 			"time_utc":      time.Now().UTC().Format(time.RFC3339),
@@ -1440,15 +1441,15 @@ func (h *HubServer) Handler() http.Handler {
 			"tools":         tools,
 			"tool_names":    toolNames,
 			"clients": map[string]interface{}{
-				"cursor_claude": map[string]interface{}{
+				"cursor_antigravity": map[string]interface{}{
 					"mcpServers": map[string]interface{}{
-						"via54-omnihub": map[string]interface{}{
+						"via54-helm": map[string]interface{}{
 							"url": mcpURL,
 						},
 					},
 				},
-				"hermes_yaml": fmt.Sprintf("mcp_servers:\n  via54_omnihub:\n    url: \"%s\"\n    timeout: 60", mcpURL),
-				"codex_toml":  fmt.Sprintf("[mcp_servers.via54_omnihub]\nurl = \"%s\"", mcpURL),
+				"hermes_yaml": fmt.Sprintf("mcp_servers:\n  via54_helm:\n    url: \"%s\"\n    timeout: 60", mcpURL),
+				"codex_toml":  fmt.Sprintf("[mcp_servers.via54_helm]\nurl = \"%s\"", mcpURL),
 			},
 		})
 	})
@@ -1962,7 +1963,15 @@ func (h *HubServer) Handler() http.Handler {
 	// --- v1.0 Auth, RBAC & Role-Workspace BFF Endpoints ---
 
 	mux.HandleFunc("/api/v1/auth/me", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, h.ResolveAuthContext(r))
+		ctx := h.ResolveAuthContext(r)
+		raw, _ := json.Marshal(ctx)
+		var out map[string]interface{}
+		_ = json.Unmarshal(raw, &out)
+		if out == nil {
+			out = map[string]interface{}{}
+		}
+		out["demo_mode"] = isDemoMode()
+		writeJSON(w, http.StatusOK, out)
 	})
 
 	mux.HandleFunc("/api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
@@ -2173,7 +2182,7 @@ func (h *HubServer) Handler() http.Handler {
 		trimmed := strings.TrimPrefix(r.URL.Path, "/m/")
 		idx := strings.IndexByte(trimmed, '/')
 		if idx == -1 {
-			http.Redirect(w, r, r.URL.Path+"/", http.StatusMovedPermanently)
+			http.Redirect(w, r, "./"+trimmed+"/", http.StatusMovedPermanently)
 			return
 		}
 		modID := trimmed[:idx]
@@ -2223,6 +2232,16 @@ func (h *HubServer) Handler() http.Handler {
 	mux.Handle("/", fileSrv)
 
 	rbacWrapped := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isDemoMode() && !demoSandboxAllow(r) {
+			if r.Body != nil {
+				_, _ = io.CopyN(io.Discard, r.Body, 1<<20)
+			}
+			writeJSON(w, http.StatusForbidden, map[string]interface{}{
+				"demo_mode": true,
+				"error":     "公开交互 Demo 已启用安全只读保护：支持全量多品牌图表筛选、MCG/All-EO/SocialROI 实时测算与 14 端预览；完整读写与企业私有部署请访问 https://via54.net/index/services.html",
+			})
+			return
+		}
 		if ok, code, msg := h.EnforceRBAC(r); !ok {
 			if r.Body != nil {
 				_, _ = io.CopyN(io.Discard, r.Body, 1<<20)
@@ -2234,6 +2253,46 @@ func (h *HubServer) Handler() http.Handler {
 	})
 
 	return withCORS(rbacWrapped)
+}
+
+func isDemoMode() bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv("VIA54_DEMO_MODE")))
+	return v == "1" || v == "true" || v == "yes"
+}
+
+func demoSandboxAllow(r *http.Request) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
+		return true
+	}
+	if r.Method != http.MethodPost {
+		return false
+	}
+	p := r.URL.Path
+	// Safe read-only / pure compute / simulation / preview endpoints allowed in public demo
+	allowed := []string{
+		"/api/v1/llm/complete",
+		"/mcp",
+		"/m/mcg-engine/api/v1/analyze",
+		"/m/geo-lab/api/v1/all-eo/evaluate",
+		"/m/geo-lab/api/v1/audit/html",
+		"/m/geo-lab/api/v1/audit/readiness",
+		"/m/geo-lab/api/v1/autogeo/rewrite",
+		"/m/geo-lab/api/v1/ecom/audit",
+		"/m/geo-lab/api/v1/ecom/jsonld/generate",
+		"/m/composer/api/v1/preview/render",
+		"/m/composer/api/v1/variants/generate",
+		"/m/composer/api/v1/audit/preflight",
+		"/m/composer/api/v1/mcg/analyze",
+		"/m/composer/api/v1/creative/alchemy",
+		"/m/composer/api/v1/visual/prompt",
+		"/m/socialroi-pro/api/v1/evaluate",
+	}
+	for _, a := range allowed {
+		if p == a {
+			return true
+		}
+	}
+	return false
 }
 
 func singleJoiningSlash(a, b string) string {

@@ -100,6 +100,11 @@
               <span id="active-brand-pill-txt"></span>
               <button type="button" id="btn-clear-brand-pill" title="切回全部品牌空间">×</button>
             </span>
+            <span class="badge blue hidden" id="demo-mode-pill" style="font-size:10.5px;display:inline-flex;align-items:center;gap:6px;">
+              <span>在线交互 Demo · 30天5行业脱敏数据</span>
+              <a href="https://via54.net/index/project-via54helm.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">产品详情</a>
+              <a href="https://via54.net/index/services.html?utm_source=helm_demo" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">私有部署 ↗</a>
+            </span>
           </div>
           <div class="tb-meta" id="view-meta"></div>
         </div>
@@ -3598,6 +3603,14 @@
 
     const me = await fetch('./api/v1/auth/me', { headers: { 'X-Via54-Role': state.activeRole } }).then(r => r.json());
     state.auth = me;
+    if (me.demo_mode) {
+      const dp = document.getElementById('demo-mode-pill');
+      if (dp) dp.classList.remove('hidden');
+      if (!hParams.days) {
+        state.days = 30;
+        document.querySelectorAll('#range-seg button').forEach(b => b.classList.toggle('is-active', Number(b.dataset.days) === 30));
+      }
+    }
     if (me.auth_mode === 'rbac_enforced' && !me.authenticated) {
       document.getElementById('auth-overlay').classList.remove('hidden');
       return;

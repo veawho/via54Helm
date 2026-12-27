@@ -660,3 +660,56 @@ func TestV3LLMGatewayDataIOOpenAPIAndVisualReport(t *testing.T) {
 		t.Fatalf("unexpected export schema: %+v", exOut["schema"])
 	}
 }
+
+func TestDemoModeSandboxGuard(t *testing.T) {
+	t.Setenv("VIA54_DEMO_MODE", "1")
+	hub, err := NewHubServer(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewHubServer failed: %v", err)
+	}
+	ts := httptest.NewServer(hub.Handler())
+	defer ts.Close()
+
+	// 1. /health reports demo_mode=true
+	hr, err := http.Get(ts.URL + "/health")
+	if err != nil || hr.StatusCode != http.StatusOK {
+		t.Fatalf("health failed: %v", err)
+	}
+	var hd map[string]interface{}
+	_ = json.NewDecoder(hr.Body).Decode(&hd)
+	hr.Body.Close()
+	if hd["demo_mode"] != true {
+		t.Fatalf("expected demo_mode=true, got %+v", hd)
+	}
+
+	// 2. Interactive rule-based copilot POST allowed
+	cr, err := http.Post(ts.URL+"/api/v1/llm/complete", "application/json", strings.NewReader(`{"prompt":"总览分析"}`))
+	if err != nil || cr.StatusCode != http.StatusOK {
+		t.Fatalf("expected llm/complete allowed in demo mode, got err=%v status=%v", err, cr)
+	}
+	cr.Body.Close()
+
+	// 3. Persistent/admin mutations strictly blocked with 403
+	for _, tc := range []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{"POST", "/api/v1/llm/config", `{"mode":"openai_compat","base_url":"http://127.0.0.1:9999"}`},
+		{"POST", "/api/v1/brands", `{"brand_id":"hack_cn","name":"Hacker"}`},
+		{"DELETE", "/api/v1/brands/acme_health_cn", ``},
+		{"POST", "/api/v1/users", `{"username":"evil","role":"owner","password":"password123"}`},
+		{"POST", "/api/v1/io/import", `{"target":"leads","format":"csv","data":"a,b"}`},
+	} {
+		req, _ := http.NewRequest(tc.method, ts.URL+tc.path, strings.NewReader(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("req %s %s failed: %v", tc.method, tc.path, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusForbidden {
+			t.Fatalf("expected 403 for %s %s in demo mode, got %d", tc.method, tc.path, resp.StatusCode)
+		}
+	}
+}
