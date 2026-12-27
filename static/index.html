@@ -1018,6 +1018,7 @@
     ['26 引擎 AI 引用与衰减', '26-Engine Citations & Decay'],
     ['GEO AI 引用健康度', 'GEO AI Citation Health'],
     ['全部品牌空间', 'All Brand Workspaces'],
+    ['归因线索营收', 'Attributed Revenue'],
     ['归因成交营收', 'Attributed Revenue'],
     ['查看线索库 →', 'Open Leads →'],
     ['查看电商漏斗 →', 'Open E-Com Funnel →'],
@@ -1201,6 +1202,7 @@
     // Dynamic regex phrases first (before shorter token replacements fragment them!)
     let out = raw
       .replace(/(\d+)\s*条高意向\s*HOT\s*线索待销售跟进/g, '$1 HOT leads awaiting sales follow-up')
+      .replace(/包含独立站订单\s*Webhook\s*实时订单与国内\/跨境\/O2O\s*卖家后台同步成交额[。.]?/g, 'Includes live DTC order webhooks and CN / Cross-Border / O2O seller syncs.')
       .replace(/全电商已汇总\s*¥([\d,]+)\s*成交\s*GMV（(\d+)\s*平台）/g, 'Omni E-Com GMV reached ¥$1 ($2 channels)')
       .replace(/内容团队有\s*(\d+)\s*条待确认\s*L2\s*发布工单/g, '$1 pending L2 browser-handoff publish tickets')
       .replace(/近\s*(\d+)\s*天全渠道归因趋势（([^）]+)）/g, 'Last $1d omni-channel attribution trend ($2)')
@@ -3896,12 +3898,15 @@
     showToast(tr(state.theme === 'dark' ? '已切换深色主题' : '已切换浅色主题', state.theme === 'dark' ? 'Switched to Dark Theme' : 'Switched to Light Theme'));
   };
 
+  let _shellI18nTimer = null;
+
   function switchShellLang(nextLang, silent = false) {
+    clearTimeout(_shellI18nTimer);
     state.lang = setHelmLang(nextLang);
     syncUrlHash();
     applyShellDomI18n(state.lang);
     syncIframe();
-    // Re-render SVG charts so axis units (M/K vs 万/亿) & legends switch instantaneously
+    // Re-render SVG charts & active pane cleanly so axis units (M/K vs 万/亿) & legends switch instantaneously
     if (!document.getElementById('pane-overview').classList.contains('hidden') && state.overview) {
       renderOverviewChart();
       renderOverviewBrandBar();
@@ -3925,11 +3930,10 @@
 
   // Auto-translate newly rendered dynamic DOM fragments whenever English mode is active
   if (typeof MutationObserver !== 'undefined') {
-    let _shellI18nTimer = null;
     const _shellObs = new MutationObserver(() => {
       if (_shellI18nBusy || state.lang !== 'en') return;
       clearTimeout(_shellI18nTimer);
-      _shellI18nTimer = setTimeout(() => applyShellDomI18n('en'), 45);
+      _shellI18nTimer = setTimeout(() => { if (state.lang === 'en') applyShellDomI18n('en'); }, 45);
     });
     _shellObs.observe(document.body, { childList: true, subtree: true });
   }
