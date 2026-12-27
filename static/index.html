@@ -1011,6 +1011,23 @@
     ['独立可拆解微服务注册表', 'Modular Microservice Registry'],
     ['键盘快捷键速查表 (Linear-Grade Ergonomics)', 'Keyboard Shortcuts (Linear-Grade Ergonomics)'],
     ['纬舵 v3.0 · via54MCG', 'Helm v3.0 · via54MCG'],
+    ['来自官网表单、社媒评论区与电商买家问答的实时商机。', 'Live high-intent inquiries from site forms, social comments & e-com Q&A.'],
+    ['包含独立站订单 Webhook 实时订单与国内/跨境/O2O 卖家后台同步成交额。', 'Includes live DTC order webhooks and CN / Cross-Border / O2O seller syncs.'],
+    ['可立即巡检并确认多平台分发工单进度。', 'Review and confirm multi-platform dispatch tickets immediately.'],
+    ['支持切换维度、折线/柱状与累计', 'switch metric, Line/Bar & Cumulative'],
+    ['26 引擎 AI 引用与衰减', '26-Engine Citations & Decay'],
+    ['GEO AI 引用健康度', 'GEO AI Citation Health'],
+    ['全部品牌空间', 'All Brand Workspaces'],
+    ['归因成交营收', 'Attributed Revenue'],
+    ['查看线索库 →', 'Open Leads →'],
+    ['查看电商漏斗 →', 'Open E-Com Funnel →'],
+    ['查看分发队列 →', 'Open Dispatch →'],
+    ['已剔除爬虫', 'Bots Filtered'],
+    ['免短链', 'No-Link Capture'],
+    ['GEO 雷达', 'GEO Radar'],
+    ['正常运转', 'Healthy'],
+    ['待处理', 'Action'],
+    ['紧急', 'Urgent'],
     ['全量总控视角（全部信息）', 'Panoramic Control Plane (All Views)'],
     ['老板 / 增长一号位', 'Executive / Growth Lead'],
     ['内容与社媒运营', 'Content & Social Ops'],
@@ -1181,11 +1198,15 @@
   function translateShellText(raw) {
     if (!raw || typeof raw !== 'string') return raw;
     if (!/[\u4e00-\u9fff]/.test(raw)) return raw;
-    let out = raw;
-    for (const [zh, en] of SHELL_ZH_EN) {
-      if (out.includes(zh)) out = out.split(zh).join(en);
-    }
-    return translateZhToEn(out)
+    // Dynamic regex phrases first (before shorter token replacements fragment them!)
+    let out = raw
+      .replace(/(\d+)\s*条高意向\s*HOT\s*线索待销售跟进/g, '$1 HOT leads awaiting sales follow-up')
+      .replace(/全电商已汇总\s*¥([\d,]+)\s*成交\s*GMV（(\d+)\s*平台）/g, 'Omni E-Com GMV reached ¥$1 ($2 channels)')
+      .replace(/内容团队有\s*(\d+)\s*条待确认\s*L2\s*发布工单/g, '$1 pending L2 browser-handoff publish tickets')
+      .replace(/近\s*(\d+)\s*天全渠道归因趋势（([^）]+)）/g, 'Last $1d omni-channel attribution trend ($2)')
+      .replace(/已确认\s*(\d+)\s*次\s*AI\s*搜索引用/g, '$1 verified AI search citations')
+      .replace(/引用\s*(\d[\d,]*)\s*次/g, '$1 Citations')
+      .replace(/赞\s*([\d,]+)\s*·\s*评\s*([\d,]+)/g, 'Likes $1 · Comments $2')
       .replace(/(\d+)\s*活跃\(5m\)/g, '$1 active(5m)')
       .replace(/(\d+)\s*事\(24h\)/g, '$1 ev(24h)')
       .replace(/(\d[\d,]*)\s*曝/g, '$1 views')
@@ -1194,6 +1215,10 @@
       .replace(/(\d[\d,]*)\s*引用/g, '$1 cited')
       .replace(/(\d[\d,]*)\s*订单/g, '$1 orders')
       .replace(/(\d[\d,]*)\s*监控商详/g, '$1 SKUs');
+    for (const [zh, en] of SHELL_ZH_EN) {
+      if (out.includes(zh)) out = out.split(zh).join(en);
+    }
+    return translateZhToEn(out);
   }
 
   function applyShellDomI18n(lang) {
