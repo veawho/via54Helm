@@ -1,4 +1,10 @@
-# via54Helm — 纬舵 · 可拆解全域增长与 GEO 掌舵台 (v3.0)
+# via54Helm — 纬舵 · 可拆解全域增长与 GEO 掌舵台
+
+<!-- via54Lab-tagline:start -->
+> **一盘棋，看清每一分钱从哪来、到哪去。**
+>
+> *One room to see where every dollar came from—and where it went.*
+<!-- via54Lab-tagline:end -->
 
 > **微内核总控底座 + 独立 5 仓产品线架构**：既可单独安装任意子产品，也可通过标准 Module Manifest + WAL/SSE 事件总线 + Streamable HTTP MCP 自由拼装为统一掌舵台。
 
