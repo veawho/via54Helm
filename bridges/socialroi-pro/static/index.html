@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>投入产出精算 · via54SocialROIPro</title>
+  <link rel="icon" type="image/svg+xml" href="./via54-omnihub.svg" />
+  <link rel="stylesheet" href="./omni-ui.css" />
+  <style>
+    .tier-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:14px; }
+    .tier-card { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:16px; text-align:center; }
+    .tier-card.best { border-color:var(--green); background:var(--green-soft); }
+    .tier-val { font-size:28px; font-weight:800; margin:6px 0 4px; }
+    .live-strip { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+    .live-cell { background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:9px 10px; }
+    .live-cell .l { font-size:11px; color:var(--text-3); margin-bottom:2px; }
+    .live-cell .v { font-size:14px; font-weight:800; color:var(--text); }
+    @media (max-width: 960px) { .live-strip { grid-template-columns:repeat(3, 1fr); } }
+  </style>
+</head>
+<body>
+<div class="mod-page">
+  <div class="page-bar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <h2>投入产出精算 SocialROI</h2>
+      <span class="badge purple">严格只读三不做隔离</span>
+      <span class="badge neutral mono" id="mode-badge">检测中…</span>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center;">
+      <button class="btn sm" id="btn-export-roi-csv">⬇ 导出实盘 CSV</button>
+      <button class="btn sm" id="btn-refresh-obs">刷新实盘</button>
+    </div>
+  </div>
+
+  <!-- v1.2 6 层 All-EO (SEO/AEO/GEO/GAO/GMO/GDO) 综合成熟度卡（对标 via54.net Console v3.4） -->
+  <div class="kpi-grid" id="sr-6layer-grid" style="margin-bottom:14px;"></div>
+
+  <div class="grid-2-1">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">口袋瀑布三档 ROI 精算（P10 / P50 / P90）</h3>
+          <div class="card-sub">扣除渠道成本与衰减损耗，评估保守、中位与回搜溢出三档净回报</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1.25fr 1.1fr .8fr .9fr auto;gap:10px;align-items:end;">
+        <div><label style="font-size:11.5px;font-weight:700;color:var(--text-2);display:block;margin-bottom:4px;">产品 / 方案</label><input id="prod" type="text" value="Acme Health 示例单品 40mg" /></div>
+        <div><label style="font-size:11.5px;font-weight:700;color:var(--text-2);display:block;margin-bottom:4px;">达人 / 渠道预设</label>
+          <select id="acct-preset">
+            <option value="xhs_medical_skincare_kol">小红书 · 医疗科普/健康 KOL</option>
+            <option value="douyin_health_otc_kol">抖音 · 医药健康/OTC 达人</option>
+            <option value="bili_hardcore_tech_review">B站 · 深度专业测评 UP</option>
+            <option value="channels_family_wellness_kol">微信视频号 · 家庭慢病健康</option>
+          </select>
+        </div>
+        <div><label style="font-size:11.5px;font-weight:700;color:var(--text-2);display:block;margin-bottom:4px;">客单价 (¥)</label><input id="price" type="number" value="135" /></div>
+        <div><label style="font-size:11.5px;font-weight:700;color:var(--text-2);display:block;margin-bottom:4px;">预算 (¥)</label><input id="budget" type="number" value="150000" /></div>
+        <button class="btn primary" id="btn-calc">运行精算</button>
+      </div>
+      <div id="calc-result" class="hidden">
+        <div class="tier-grid">
+          <div class="tier-card">
+            <div class="card-sub">保守底线 (P10)</div>
+            <div class="tier-val mono" id="v-p10" style="color:var(--amber);">-</div>
+            <div class="card-sub" id="v-p10-sub">下限净回报率</div>
+          </div>
+          <div class="tier-card best">
+            <div class="card-sub" style="color:var(--green);font-weight:700;">常规中位 (P50)</div>
+            <div class="tier-val mono" id="v-p50" style="color:var(--green);">-</div>
+            <div class="card-sub" id="v-p50-sub">主参考真实净利</div>
+          </div>
+          <div class="tier-card">
+            <div class="card-sub">爆款上限 (P90)</div>
+            <div class="tier-val mono" id="v-p90" style="color:var(--accent);">-</div>
+            <div class="card-sub" id="v-p90-sub">30 天回搜溢出</div>
+          </div>
+        </div>
+        <div id="live-pro-strip" class="live-strip hidden"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">多媒介差异化半衰期曲线 (MCG v1.0)</h3>
+          <div class="card-sub">抖音 7d · AI 11d · 小红书 30d · 官网 120d</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div class="seg" id="roi-horizon-seg">
+            <button data-rh="14">14d</button>
+            <button data-rh="30" class="is-active">30d</button>
+            <button data-rh="60">60d</button>
+            <button data-rh="90">90d</button>
+          </div>
+          <span class="badge warn">4 媒介衰减</span>
+        </div>
+      </div>
+      <div class="chart-wrap" id="roi-decay-chart"></div>
+    </div>
+  </div>
+
+  <!-- v2.0 MCG Core v1.0 四层更新节律与 Walk-Forward 漂移监控条 -->
+  <div class="card" id="sr-mcg-card" style="padding:12px 16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <div>
+        <strong style="font-size:13px;">via54-MCG Core v1.0 · 算法保鲜与 Walk-Forward 漂移熔断</strong>
+        <span class="card-sub" id="sr-mcg-sub" style="margin-left:8px;">MAPE &gt;25% / PSI &gt;0.20 触发自动重校准</span>
+      </div>
+      <span class="badge ok mono" id="sr-mcg-badge">FRESH</span>
+    </div>
+    <div id="sr-mcg-tiers" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">实盘归因回测对照表（Walk-Forward） <span class="badge neutral mono" id="obs-cnt" style="font-size:10.5px;">0 篇</span></h3>
+        <div class="card-sub">只读同步总台归因历史 · 可自由调整参考预算动态重算实盘 ROAS</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <div class="mini-tabs" id="obs-flt-tabs">
+          <button class="mini-tab is-active" data-of="all">全部</button>
+          <button class="mini-tab" data-of="rev">有成交</button>
+          <button class="mini-tab" data-of="geo">获 AI 引用</button>
+        </div>
+        <select id="obs-sort" style="width:auto;padding:4px 8px;font-size:12px;">
+          <option value="roas_desc">ROAS 降序</option>
+          <option value="rev_desc">成交额降序</option>
+          <option value="visits_desc">真实访客降序</option>
+          <option value="geo_desc">AI 引用降序</option>
+        </select>
+        <label style="font-size:11.5px;color:var(--text-2);display:inline-flex;align-items:center;gap:4px;">参考预算 ¥<input id="obs-ref-budget" type="number" value="10000" min="100" step="1000" style="width:86px;padding:4px 7px;font-size:12px;" /></label>
+        <input type="search" id="obs-search" placeholder="搜索内容标题…" style="width:155px;" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>内容标题</th><th>发布渠道</th><th>真实访客</th><th>AI 抓取 / 引用</th><th>实际成交额</th><th>实盘 ROAS</th></tr></thead>
+        <tbody id="obs-tb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- v1.2 SocialROI 精算审计历史表 -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">SocialROI 精算与 6 层 All-EO 历史记录 <span class="badge neutral mono" id="sr-hist-cnt" style="font-size:10.5px;">0 条</span></h3>
+        <div class="card-sub">每次运行精算自动落盘审计，便于跨方案与跨周期对比</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>时间</th><th>评测标的</th><th>预算</th><th>6 层综合</th><th>6 层分 (S/A/G/GA/GM/GD)</th><th>P50 ROI / ROAS</th></tr></thead>
+        <tbody id="sr-hist-tb"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { esc, fmtNum, downloadCSV, initThemeSync, initEmbeddedMode, getInitialBrandId, brandQuery, renderLineChart, showToast } from './omni-charts.js';
+
+  const BRAND_ROI_DEFAULTS = {
+    acme_health_cn: { prod: 'Acme Health 示例单品 (40mg×16片)', price: 135, budget: 150000, preset: 'xhs_medical_skincare_kol' },
+    nova_ev_global: { prod: 'NovaEV 出海主力车型', price: 268000, budget: 500000, preset: 'bili_hardcore_tech_review' },
+    crest_fin_cn: { prod: 'Crest Wealth 买方投顾服务', price: 12000, budget: 180000, preset: 'channels_family_wellness_kol' },
+    lumina_home_cn: { prod: 'Lumina 消费电子旗舰机型', price: 5999, budget: 200000, preset: 'bili_hardcore_tech_review' },
+    apex_b2b_export: { prod: 'ApexEquip 工业设备 B2B 出海方案', price: 850000, budget: 280000, preset: 'bili_hardcore_tech_review' },
+  };
+
+  let activeBrandId = getInitialBrandId();
+  let dynamicBrandsMap = {};
+  const loadHubBrandsDefaults = async () => {
+    try {
+      const d = await fetch('../../api/v1/brands').then(r => r.json());
+      for (const b of (d.brands || [])) {
+        dynamicBrandsMap[b.brand_id] = {
+          prod: b.name,
+          price: Number(b.default_price_rmb || 299),
+          budget: Number(b.default_budget_rmb || 50000),
+          preset: b.preset_account || 'xhs_medical_skincare_kol',
+        };
+      }
+      applyBrandDefaults(activeBrandId);
+    } catch {}
+  };
+  const applyBrandDefaults = (bid) => {
+    const d = BRAND_ROI_DEFAULTS[bid] || dynamicBrandsMap[bid];
+    if (!d) return;
+    document.getElementById('prod').value = d.prod;
+    document.getElementById('price').value = d.price;
+    document.getElementById('budget').value = d.budget;
+    document.getElementById('acct-preset').value = d.preset;
+  };
+  loadHubBrandsDefaults();
+
+  initThemeSync((msg) => {
+    if (msg.brand_id && msg.brand_id !== activeBrandId) {
+      activeBrandId = msg.brand_id;
+      applyBrandDefaults(activeBrandId);
+      load();
+      runCalc();
+    }
+  });
+  initEmbeddedMode();
+  applyBrandDefaults(activeBrandId);
+
+  const runCalc = async () => {
+    const res = await fetch('./api/v1/evaluate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tool: 'social_roi_evaluate_single',
+        arguments: {
+          account_url_or_key: document.getElementById('acct-preset').value,
+          product_name: document.getElementById('prod').value,
+          selling_price_rmb: Number(document.getElementById('price').value || 135),
+          campaign_budget_rmb: Number(document.getElementById('budget').value || 150000),
+        },
+      }),
+    }).then(r => r.json());
+
+    const wf = res.pocket_waterfall_roi || {};
+    const fmtRoi = x => (x === undefined ? '-' : `${(Number(x) * 100).toFixed(1)}%`);
+    document.getElementById('v-p10').textContent = fmtRoi(wf.P10);
+    document.getElementById('v-p50').textContent = fmtRoi(wf.P50);
+    document.getElementById('v-p90').textContent = fmtRoi(wf.P90);
+    if (wf.p50_gmv_rmb) {
+      document.getElementById('v-p10-sub').textContent = `GMV ¥${fmtNum(Math.round(wf.p10_gmv_rmb))} · ROAS ${wf.p10_roas}x`;
+      document.getElementById('v-p50-sub').textContent = `GMV ¥${fmtNum(Math.round(wf.p50_gmv_rmb))} · ROAS ${wf.p50_roas}x`;
+      document.getElementById('v-p90-sub').textContent = `GMV ¥${fmtNum(Math.round(wf.p90_gmv_rmb))} · ROAS ${wf.p90_roas}x`;
+    }
+    const strip = document.getElementById('live-pro-strip');
+    if (res.expected_views || res.ecommerce_search_uv || res.omni_gmv_rmb) {
+      strip.innerHTML = [
+        ['预估触达曝光', fmtNum(res.expected_views || 0)],
+        ['30天跨平台回搜 UV', fmtNum(res.ecommerce_search_uv || 0)],
+        ['8-LLM GEO SoM', `${Number(res.avg_geo_som_pct || 0).toFixed(1)}%`],
+        ['全域归因 GMV', `¥${fmtNum(Math.round(res.omni_gmv_rmb || 0))}`],
+        ['全域 ROAS', `${Number(res.omni_roas || 0).toFixed(2)}x`],
+        ['MC-1000 盈利概率', `${Number(res.profitable_probability_pct || 0).toFixed(1)}%`],
+      ].map(([l, v]) => `<div class="live-cell"><div class="l">${l}</div><div class="v mono">${v}</div></div>`).join('');
+      strip.classList.remove('hidden');
+    } else {
+      strip.classList.add('hidden');
+    }
+    document.getElementById('calc-result').classList.remove('hidden');
+
+    const eo = res.all_eo_6layers;
+    const grid = document.getElementById('sr-6layer-grid');
+    if (grid && eo && Array.isArray(eo.layers)) {
+      grid.innerHTML = eo.layers.map(m => {
+        const col = m.score >= 82 ? 'var(--green)' : (m.score >= 68 ? 'var(--accent)' : 'var(--amber)');
+        const bCls = m.score >= 82 ? 'ok' : (m.score >= 68 ? 'info' : 'warn');
+        return `<div class="kpi-card">
+          <div class="kpi-lbl"><span><strong>${esc(m.code)}</strong> · ${esc(m.goal)}</span><span class="badge ${bCls}">${m.score>=82?'优':m.score>=68?'良':'待升'}</span></div>
+          <div class="kpi-val mono" style="color:${col};">${m.score}</div>
+          <div class="kpi-foot">6 层综合 ${eo.composite} / 100</div>
+        </div>`;
+      }).join('');
+    }
+    renderRoiDecayChart();
+    loadEvalHistory();
+  };
+
+  async function loadEvalHistory() {
+    const tb = document.getElementById('sr-hist-tb');
+    if (!tb) return;
+    try {
+      const d = await fetch('./api/v1/eval-history').then(r => r.json());
+      const runs = d.runs || [];
+      const cnt = document.getElementById('sr-hist-cnt');
+      if (cnt) cnt.textContent = `${runs.length} 条`;
+      tb.innerHTML = runs.map(r => `
+        <tr>
+          <td class="mono" style="font-size:11px;color:var(--text-3);">${esc(String(r.ts||'').slice(5,16).replace('T',' '))}</td>
+          <td><strong>${esc(String(r.product_name||'').slice(0,28))}</strong><div class="card-sub">${esc(r.account||'')}</div></td>
+          <td class="mono">¥${fmtNum(Math.round(r.budget_rmb||0))}</td>
+          <td class="mono"><strong>${r.eo_composite}</strong></td>
+          <td class="mono" style="font-size:11px;">${esc(r.layers_short||'-')}</td>
+          <td class="mono">${r.p50_roi!=null ? (Number(r.p50_roi)*100).toFixed(1)+'%' : '-'} · ${Number(r.omni_roas||0).toFixed(2)}x</td>
+        </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:16px;">点击上方「运行精算」后自动记录审计历史</td></tr>';
+    } catch {}
+  }
+
+  let roiHorizon = 30;
+  let obsCache = [];
+  let obsFilter = 'all';
+  let obsSort = 'roas_desc';
+  let obsSearch = '';
+
+  function renderRoiDecayChart() {
+    const pts = [];
+    const step = roiHorizon <= 14 ? 2 : (roiHorizon <= 30 ? 5 : 10);
+    for (let d = 0; d <= roiHorizon; d += step) {
+      pts.push({
+        label: `D${d}`,
+        full_key: `第 ${d} 天`,
+        douyin_7d: Math.round(100 * Math.pow(2, -d / 7) * 10) / 10,
+        ai_11d: Math.round(100 * Math.pow(2, -d / 11) * 10) / 10,
+        xhs_30d: Math.round(100 * Math.pow(2, -d / 30) * 10) / 10,
+        seo_120d: Math.round(100 * Math.pow(2, -d / 120) * 10) / 10,
+      });
+    }
+    if (pts[pts.length - 1]?.label !== `D${roiHorizon}`) {
+      pts.push({
+        label: `D${roiHorizon}`,
+        full_key: `第 ${roiHorizon} 天`,
+        douyin_7d: Math.round(100 * Math.pow(2, -roiHorizon / 7) * 10) / 10,
+        ai_11d: Math.round(100 * Math.pow(2, -roiHorizon / 11) * 10) / 10,
+        xhs_30d: Math.round(100 * Math.pow(2, -roiHorizon / 30) * 10) / 10,
+        seo_120d: Math.round(100 * Math.pow(2, -roiHorizon / 120) * 10) / 10,
+      });
+    }
+    renderLineChart(document.getElementById('roi-decay-chart'), pts, [
+      { key: 'douyin_7d', label: '抖音 (7d)', color: '#DC2626' },
+      { key: 'ai_11d', label: 'AI 记忆 (11d)', color: '#6D28D9' },
+      { key: 'xhs_30d', label: '小红书 (30d)', color: '#0866FF' },
+      { key: 'seo_120d', label: '官网 (120d)', color: '#059669' },
+    ]);
+  }
+
+  async function loadSrMcgStatus() {
+    const el = document.getElementById('sr-mcg-tiers');
+    const b = document.getElementById('sr-mcg-badge');
+    const s = document.getElementById('sr-mcg-sub');
+    if (!el) return;
+    try {
+      const st = await fetch('./api/v1/mcg/status').then(r => r.json());
+      if (b) b.textContent = `v${st.algo_version} · SHA ${st.weights_sha256} · ${st.overall_status}`;
+      if (s) s.textContent = `锚定 ${st.kb_anchor} · 距上次校准 ${st.days_since_calibration}d`;
+      el.innerHTML = (st.tiers || []).map(t => `
+        <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong class="mono" style="font-size:11.5px;">${esc(t.tier)} · ${t.interval_days}d</strong>
+            <span class="badge ${t.status === 'OK' ? 'ok' : 'warn'}" style="font-size:10px;">剩 ${t.days_remaining}d</span>
+          </div>
+          <div style="font-size:11px;font-weight:600;margin-top:2px;">${esc(t.name)}</div>
+        </div>`).join('');
+    } catch {}
+  }
+
+  function renderObsTable() {
+    const refBudget = Math.max(100, Number(document.getElementById('obs-ref-budget')?.value || 10000));
+    const q = obsSearch.trim().toLowerCase();
+    const rows = (obsCache || []).filter(r => {
+      if (obsFilter === 'rev' && !(Number(r.revenue_rmb || 0) > 0)) return false;
+      if (obsFilter === 'geo' && !(Number(r.geo_cited || 0) > 0)) return false;
+      if (q && !`${r.title || ''} ${r.content_id || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    }).slice().sort((a, b) => {
+      if (obsSort === 'visits_desc') return Number(b.visits || 0) - Number(a.visits || 0);
+      if (obsSort === 'geo_desc') return Number(b.geo_cited || 0) - Number(a.geo_cited || 0);
+      return Number(b.revenue_rmb || 0) - Number(a.revenue_rmb || 0);
+    });
+    const cnt = document.getElementById('obs-cnt');
+    if (cnt) cnt.textContent = rows.length === obsCache.length ? `${obsCache.length} 篇` : `${rows.length} / ${obsCache.length} 篇`;
+    const tb = document.getElementById('obs-tb');
+    tb.innerHTML = rows.length ? rows.map(r => `
+      <tr>
+        <td><strong>${esc(r.title || r.content_id)}</strong></td>
+        <td class="mono">${r.publications}</td>
+        <td class="mono">${fmtNum(r.visits)}</td>
+        <td class="mono">${r.ai_crawls} / ${r.geo_cited}</td>
+        <td class="mono" style="color:var(--green);font-weight:700;">¥${fmtNum(r.revenue_rmb || 0)}</td>
+        <td class="mono"><strong>${(Number(r.revenue_rmb || 0) / refBudget).toFixed(2)}x</strong></td>
+      </tr>
+    `).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-3);">暂无匹配的实盘归因数据</td></tr>';
+  }
+
+  const load = async () => {
+    const s = await fetch('./api/v1/summary' + brandQuery(activeBrandId)).then(r => r.json());
+    const badge = document.getElementById('mode-badge');
+    const isLive = String(s.engine_mode || '').includes('LIVE');
+    badge.textContent = isLive ? `LIVE 实盘引擎 · ${s.engine_mode.replace('LIVE_LOCAL_IMPORT ', '')}` : 'SANDBOX 沙盒精算';
+    badge.className = `badge mono ${isLive ? 'ok' : 'neutral'}`;
+    obsCache = s.observed_attribution_signals || [];
+    renderObsTable();
+    loadSrMcgStatus();
+  };
+
+  document.querySelectorAll('#roi-horizon-seg button').forEach(btn => {
+    btn.onclick = () => { roiHorizon = Number(btn.dataset.rh || 30); document.querySelectorAll('#roi-horizon-seg button').forEach(b => b.classList.toggle('is-active', b === btn)); renderRoiDecayChart(); };
+  });
+  document.querySelectorAll('#obs-flt-tabs button').forEach(btn => {
+    btn.onclick = () => { obsFilter = btn.dataset.of; document.querySelectorAll('#obs-flt-tabs button').forEach(b => b.classList.toggle('is-active', b === btn)); renderObsTable(); };
+  });
+  document.getElementById('obs-sort').onchange = (e) => { obsSort = e.target.value; renderObsTable(); };
+  document.getElementById('obs-ref-budget').oninput = () => renderObsTable();
+  document.getElementById('obs-search').oninput = (e) => { obsSearch = e.target.value; renderObsTable(); };
+
+  document.getElementById('btn-export-roi-csv')?.addEventListener('click', () => {
+    const refBudget = Math.max(1, Number(document.getElementById('obs-ref-budget')?.value || 10000));
+    const rows = (obsCache || []).map(r => [r.content_id || '', r.title || '', r.visits || 0, r.platform_views || 0, r.leads || 0, Math.round(r.revenue_rmb || 0), (Number(r.revenue_rmb || 0) / refBudget).toFixed(2) + 'x']);
+    downloadCSV(`via54-socialroi-${activeBrandId || 'all'}.csv`, ['内容ID','标题','真实访客','社媒曝光','线索数','归因营收(RMB)','实盘ROAS'], rows);
+    showToast(`已导出 ${rows.length} 条实盘归因 CSV`);
+  });
+  document.getElementById('btn-calc').onclick = () => { runCalc(); showToast('精算结果已更新'); };
+  document.getElementById('btn-refresh-obs').onclick = () => { load(); showToast('已同步最新实盘'); };
+  load();
+  runCalc();
+</script>
+</body>
+</html>

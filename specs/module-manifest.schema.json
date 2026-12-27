@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://via54.net/schemas/omnihub/module-manifest.v1.schema.json",
+  "title": "via54OmniHub Module Manifest v1.0",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "version", "category", "standalone", "risk_tier"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,48}$" },
+    "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+    "description": { "type": "string", "maxLength": 400 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+.*$" },
+    "category": {
+      "type": "string",
+      "enum": [
+        "core_kernel",
+        "authoring_preview",
+        "distribution",
+        "site_connector",
+        "analytics",
+        "seo_geo",
+        "attribution_roi",
+        "leads_crm"
+      ]
+    },
+    "standalone": { "type": "boolean" },
+    "risk_tier": {
+      "type": "string",
+      "enum": ["read_only", "l1_official_api", "l2_browser_handoff", "l3_local_automation", "internal_write"]
+    },
+    "ui": {
+      "type": "object",
+      "properties": {
+        "mount_mode": { "type": "string", "enum": ["subpath_proxy", "external_link", "headless"] },
+        "base_path": { "type": "string", "pattern": "^/m/[a-z0-9-]+/$" },
+        "nav_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "path"],
+            "properties": {
+              "label": { "type": "string" },
+              "path": { "type": "string" },
+              "icon": { "type": "string" }
+            }
+          }
+        },
+        "dashboard_widgets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "endpoint"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "endpoint": { "type": "string" },
+              "refresh_sec": { "type": "integer", "minimum": 10 }
+            }
+          }
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "properties": {
+        "transport": { "type": "string", "enum": ["streamable-http", "stdio", "none"] },
+        "endpoint": { "type": "string" },
+        "policy": { "type": "string", "enum": ["read_only_enforced", "human_approval_required", "standard"] },
+        "allowed_tools": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "events": {
+      "type": "object",
+      "properties": {
+        "publishes": { "type": "array", "items": { "type": "string" } },
+        "subscribes": { "type": "array", "items": { "type": "string" } },
+        "webhook_path": { "type": "string" }
+      }
+    }
+  }
+}

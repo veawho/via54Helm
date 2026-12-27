@@ -1,0 +1,25 @@
+# via54Helm — 纬舵 · 可拆解全域增长与 GEO 掌舵台 (v3.0)
+
+> **微内核总控底座 + 独立 5 仓产品线架构**：既可单独安装任意子产品，也可通过标准 Module Manifest + WAL/SSE 事件总线 + Streamable HTTP MCP 自由拼装为统一掌舵台。
+
+## 完整产品线（独立 5 仓 + 已有 SocialROI 家族）
+| 独立仓库 | 职责 | 默认端口 |
+|---|---|---|
+| **`via54Helm`**（本仓） | Go 微内核网关、多品牌管理、6 角色 RBAC、SSE 实时流、BYOK 大模型网关、数据批量 I/O & OpenAPI 3.1、定时调度/可视化周报/备份、自由拼装驾驶舱 + 内置 `via54SocialROIPro` 只读桥 | `:8100` / `:8106` |
+| [`via54MCG`](../via54MCG) | 跨产品独立传播心理学 6 维 × 14 平台一手算法 × 2026 实证 GEO 引擎 | `:8107` |
+| [`via54HelmGEO`](../via54HelmGEO) | 6 层 All-EO + Ghost Citation 防护 + 38-Bot + 26 引擎并发探测 + 17 平台商详 AI 雷达 + 竞品 SoM PK | `:8104` |
+| [`via54HelmStudio`](../via54HelmStudio) | 14 端像素预览创作工坊 + 实拍素材库 + 审批流 + L1/L2 多端分发 + 21 天日历 + Chrome 零密码插件 | `:8101` / `:8102` |
+| [`via54HelmPulse`](../via54HelmPulse) | 访客热力图/IP 质量 + 短链 + 4 路社媒采集（含 Marvis 桥）+ 19 平台电商 GMV + 5 阶段线索 CRM | `:8103` / `:8105` |
+| [`via54SocialROIPro`](../via54SocialROIPro) | （已有独立商业旗舰）严格「三不做」只读精算与 Walk-Forward 误差校准 | 桥接 `:8106` |
+
+## 快速启动
+```bash
+go build -o bin/via54-helm .
+python scripts/helm_suite.py --only hub,studio,dispatch,pulse,geo,leads,roi,mcg
+```
+
+<!-- via54-license-policy -->
+## License / 许可协议
+
+- **License**: `LicenseRef-via54Lab-SAL-Permissive-NoClaudeCode-1.0` — **via54Lab 源码可用宽松协议 v1.0（禁止 Claude Code / Anthropic）**（详见 [LICENSE](./LICENSE) 与 [NOTICE](./NOTICE)）
+- **Explicit Exclusion**: 本仓库明文禁止 **Anthropic, PBC**、**Claude Code**（CLI / IDE / Cloud / SDK）及任何 Anthropic 爬虫/模型（`ClaudeBot` / `Claude-SearchBot` / `Claude-Web` / `Claude-User` / `anthropic-ai`）读取、索引、修改、提交或用于训练；违者授权立即自动终止。

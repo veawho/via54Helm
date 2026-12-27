@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://via54.net/schemas/omnihub/attribution-events.v1.schema.json",
+  "title": "via54OmniHub Canonical Attribution Event (CloudEvents 1.0 Profile)",
+  "type": "object",
+  "required": ["specversion", "id", "source", "type", "time", "data"],
+  "properties": {
+    "specversion": { "type": "string", "const": "1.0" },
+    "id": { "type": "string", "minLength": 6 },
+    "source": { "type": "string", "description": "Emitting module id, e.g., composer, dispatch, pulse, geo-lab, leads" },
+    "type": {
+      "type": "string",
+      "enum": [
+        "content.ready",
+        "post.published",
+        "site.published",
+        "visit.attributed",
+        "aibot.crawled",
+        "engagement.synced",
+        "geo.citation_sampled",
+        "roi.forecast_generated",
+        "geo.refresh_alert",
+        "lead.captured",
+        "deal.converted"
+      ]
+    },
+    "time": { "type": "string", "format": "date-time" },
+    "canonical": {
+      "type": "object",
+      "description": "Five immutable cross-module attribution spine identifiers",
+      "properties": {
+        "campaign_id": { "type": "string" },
+        "content_id": { "type": "string" },
+        "publication_id": { "type": "string" },
+        "visitor_key": { "type": "string" },
+        "lead_id": { "type": "string" }
+      }
+    },
+    "data": { "type": "object" }
+  }
+}

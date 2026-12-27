@@ -1,0 +1,7 @@
+# Production Caddyfile (Automatic HTTPS + SSE Streaming) for via54OmniHub
+omnihub.example.com {
+    encode gzip
+    reverse_proxy 127.0.0.1:8100 {
+        flush_interval -1
+    }
+}
