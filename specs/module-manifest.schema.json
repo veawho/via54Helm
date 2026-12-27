@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://via54.net/schemas/omnihub/module-manifest.v1.schema.json",
-  "title": "via54OmniHub Module Manifest v1.0",
+  "$id": "https://via54.net/schemas/helm/module-manifest.v1.schema.json",
+  "title": "via54Helm Module Manifest v1.0",
   "type": "object",
   "required": ["schema_version", "id", "name", "version", "category", "standalone", "risk_tier"],
   "properties": {

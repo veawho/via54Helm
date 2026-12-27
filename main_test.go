@@ -401,8 +401,8 @@ func TestEcosystemStatusAndBrandSVG(t *testing.T) {
 		t.Fatalf("expected version 3.0.0 / mcg_core 1.0.0, got %v / %v", hd["version"], hd["mcg_core"])
 	}
 
-	// 2. /favicon.svg, /favicon.ico, /via54-helm.svg & legacy alias serve authentic via54Helm optical helm SVG
-	for _, p := range []string{"/favicon.svg", "/favicon.ico", "/via54-helm.svg", "/via54-omnihub.svg"} {
+	// 2. /favicon.svg, /favicon.ico & /via54-helm.svg serve authentic via54Helm optical helm SVG
+	for _, p := range []string{"/favicon.svg", "/favicon.ico", "/via54-helm.svg"} {
 		r, err := http.Get(ts.URL + p)
 		if err != nil || r.StatusCode != http.StatusOK {
 			t.Fatalf("brand icon %s failed: err=%v status=%v", p, err, r)
@@ -656,7 +656,7 @@ func TestV3LLMGatewayDataIOOpenAPIAndVisualReport(t *testing.T) {
 	var exOut map[string]interface{}
 	_ = json.NewDecoder(exR.Body).Decode(&exOut)
 	exR.Body.Close()
-	if exOut["schema"] != "via54-omnihub-export/v3.0" {
+	if exOut["schema"] != "via54-helm-export/v3.0" {
 		t.Fatalf("unexpected export schema: %+v", exOut["schema"])
 	}
 }

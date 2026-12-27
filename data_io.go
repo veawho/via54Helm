@@ -416,7 +416,7 @@ func (h *HubServer) BuildFullExportBundle(days int, brandID string) map[string]i
 	md := h.BuildMultiDimAnalytics(days, brandID, "")
 	recent := h.RecentEvents(120, brandID, "")
 	return map[string]interface{}{
-		"schema":        "via54-omnihub-export/v3.0",
+		"schema":        "via54-helm-export/v3.0",
 		"exported_at":   time.Now().UTC().Format(time.RFC3339),
 		"brand_id":      nonEmpty(brandID, "all"),
 		"days":          days,

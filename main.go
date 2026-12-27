@@ -1156,7 +1156,7 @@ func (h *HubServer) handleMCP(w http.ResponseWriter, r *http.Request) {
 			"id":      req.ID,
 			"result": map[string]interface{}{
 				"protocolVersion": "2024-11-05",
-				"serverInfo":      map[string]string{"name": "via54-omnihub-gateway", "version": "0.3.0"},
+				"serverInfo":      map[string]string{"name": "via54-helm-gateway", "version": "3.0.0"},
 				"capabilities":    map[string]interface{}{"tools": map[string]interface{}{}},
 			},
 		})
@@ -1277,7 +1277,7 @@ func (h *HubServer) collectAggregatedMCPTools() []map[string]interface{} {
 	tools := []map[string]interface{}{
 		{
 			"name":        "hub__list_modules",
-			"description": "List all registered via54OmniHub modules, health status, and risk tiers.",
+			"description": "List all registered via54Helm modules, health status, and risk tiers.",
 			"inputSchema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
 		},
 		{
@@ -1411,10 +1411,10 @@ func (h *HubServer) Handler() http.Handler {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		if strings.TrimSpace(body.Title) == "" {
-			body.Title = "via54OmniHub 实时推送测试"
+			body.Title = "via54Helm 实时推送测试"
 		}
 		if strings.TrimSpace(body.Message) == "" {
-			body.Message = "来自 via54OmniHub v2.0 (MCG Core v1.0) 的连通性测试消息：高意向线索与算法漂移预警通道已就绪。"
+			body.Message = "来自 via54Helm v3.0 (MCG Core v1.0) 的连通性测试消息：高意向线索与算法漂移预警通道已就绪。"
 		}
 		ok, detail := h.SendNtfyAlert(body.Title, body.Message, "default")
 		if !ok {
@@ -1789,7 +1789,7 @@ func (h *HubServer) Handler() http.Handler {
 			actor = ctx.User.Username
 		}
 		h.AppendAuditLog(actor, ctx.EffectiveRole, "backup.download", "all_data", "下载全量数据 tar.gz 备份", nil)
-		fname := fmt.Sprintf("via54-omnihub-backup-%s.tar.gz", time.Now().UTC().Format("20060102_150405"))
+		fname := fmt.Sprintf("via54-helm-backup-%s.tar.gz", time.Now().UTC().Format("20060102_150405"))
 		w.Header().Set("Content-Type", "application/gzip")
 		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, fname))
 		_ = h.writeBackupTarGz(w)
@@ -2239,7 +2239,7 @@ func (h *HubServer) Handler() http.Handler {
 	})
 
 	serveBrandIcon := func(w http.ResponseWriter, r *http.Request) {
-		data, err := staticFiles.ReadFile("static/via54-omnihub.svg")
+		data, err := staticFiles.ReadFile("static/via54-helm.svg")
 		if err != nil {
 			http.NotFound(w, r)
 			return
@@ -2251,6 +2251,7 @@ func (h *HubServer) Handler() http.Handler {
 	}
 	mux.HandleFunc("/favicon.ico", serveBrandIcon)
 	mux.HandleFunc("/favicon.svg", serveBrandIcon)
+	mux.HandleFunc("/via54-helm.svg", serveBrandIcon)
 
 	subFS, _ := fs.Sub(staticFiles, "static")
 	fileSrv := http.FileServer(http.FS(subFS))
@@ -2343,7 +2344,7 @@ func main() {
 		Handler:           hub.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	log.Printf("[via54-omnihub-core v2.2] listening on http://%s (data-dir=%s, auth=%v)", addr, *dataDir, *apiToken != "")
+	log.Printf("[via54-helm-core v3.0] listening on http://%s (data-dir=%s, auth=%v)", addr, *dataDir, *apiToken != "")
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("server error: %v", err)
 	}

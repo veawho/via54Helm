@@ -46,7 +46,7 @@ def utc_now() -> str:
 def deterministic_p10_p50_p90_fallback(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
     if name == "social_roi_list_presets":
         return {
-            "edition": "OMNIHUB_SANDBOX_FALLBACK",
+            "edition": "HELM_SANDBOX_FALLBACK",
             "read_only_contract": "ENFORCED_THREE_NO",
             "presets": ["xhs_medical_skincare_kol", "douyin_dtc_video_koc", "bilibili_tech_deep_review"],
         }
@@ -66,7 +66,7 @@ def deterministic_p10_p50_p90_fallback(name: str, args: Dict[str, Any]) -> Dict[
     p50_gmv = round(budget * 2.45, 2)
     p90_gmv = round(budget * 4.10, 2)
     return {
-        "edition": "OMNIHUB_SANDBOX_FALLBACK",
+        "edition": "HELM_SANDBOX_FALLBACK",
         "product_name": str(args.get("product_name") or "示范产品"),
         "selling_price_rmb": price,
         "campaign_budget_rmb": budget,
@@ -559,8 +559,8 @@ def make_handler(app: SocialROIBridgeApp):
                 cid = path[len("/api/v1/reconcile/") :].strip("/")
                 if cid:
                     return self._send_json(200, app.reconcile_content(cid))
-            if path in ("/omni-ui.css", "/omni-charts.js", "/via54-omnihub.svg", "/favicon.ico"):
-                asset = SHARED_DIR / ("via54-omnihub.svg" if path in ("/via54-omnihub.svg", "/favicon.ico") else path.lstrip("/"))
+            if path in ("/omni-ui.css", "/omni-charts.js", "/via54-helm.svg", "/favicon.svg", "/favicon.ico"):
+                asset = SHARED_DIR / ("via54-helm.svg" if path in ("/via54-helm.svg", "/favicon.svg", "/favicon.ico") else path.lstrip("/"))
                 if asset.exists():
                     raw = asset.read_bytes()
                     ct = "text/css; charset=utf-8" if path.endswith(".css") else ("image/svg+xml; charset=utf-8" if asset.suffix == ".svg" else "application/javascript; charset=utf-8")

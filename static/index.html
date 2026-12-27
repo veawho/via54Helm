@@ -145,23 +145,25 @@
         <div id="ov-onboarding-card" class="card onboard-card hidden"></div>
         <div class="kpi-grid kpi-grid-6" id="ov-kpis" data-ov-block="kpis"></div>
 
-        <!-- v2.0 via54-MCG Core v1.0 算法健康与四层更新节律条 -->
-        <div id="ov-mcg-strip" data-ov-block="mcg_strip" class="card" style="padding:11px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:color-mix(in srgb, var(--accent-soft) 32%, var(--surface));border-color:color-mix(in srgb, var(--accent) 28%, var(--line));">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <!-- v3.0 via54MCG Core v1.0 算法健康与四层更新节律条 -->
+        <div id="ov-mcg-strip" data-ov-block="mcg_strip" class="card mcg-strip">
+          <div class="mcg-strip-left">
             <span class="badge info mono" id="ov-mcg-ver">MCG Core v1.0.0</span>
-            <strong style="font-size:12.5px;">传播心理学 6 维 × 14 平台一手算法 × 2026 实证 GEO</strong>
-            <span class="card-sub" id="ov-mcg-anchor" style="margin:0;">锚定 via54-kb + 2024–2026 顶会与官方工程论文</span>
+            <strong>传播心理学 6 维 × 14 平台算法 × GEO</strong>
+            <span class="card-sub" id="ov-mcg-anchor">锚定 2024–2026 顶会与官方工程论文</span>
           </div>
-          <div id="ov-mcg-cadence-pills" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="badge ok mono" style="font-size:10.5px;">L1 周更 7d/11d</span>
-            <span class="badge info mono" style="font-size:10.5px;">L2 月更 30d</span>
-            <span class="badge neutral mono" style="font-size:10.5px;">L3 季更 90d</span>
-            <span class="badge neutral mono" style="font-size:10.5px;">L4 半年 180d</span>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <button class="btn sm" id="btn-ov-report-html" title="一键生成董事会级可视化经营与 GEO 周报 (内联 SVG 图表 · 可打印 PDF)">📄 经营周报</button>
-            <button class="btn sm" id="btn-ov-report-md" title="下载 Markdown 格式复盘周报">MD 导出</button>
-            <button class="btn sm" id="btn-customize-layout" title="自由拼装驾驶舱模块显隐与顺序，支持导出/导入工作区蓝图">⚙ 拼装布局</button>
+          <div class="mcg-strip-right">
+            <div id="ov-mcg-cadence-pills" class="mcg-cadence-pills">
+              <span class="badge ok mono">L1 7d</span>
+              <span class="badge info mono">L2 30d</span>
+              <span class="badge neutral mono">L3 90d</span>
+              <span class="badge neutral mono">L4 180d</span>
+            </div>
+            <div class="mcg-actions">
+              <button class="btn sm" id="btn-ov-report-html" title="一键生成董事会级可视化经营与 GEO 周报 (内联 SVG 图表 · 可打印 PDF)">📄 经营周报</button>
+              <button class="btn sm" id="btn-ov-report-md" title="下载 Markdown 格式复盘周报">MD</button>
+              <button class="btn sm" id="btn-customize-layout" title="自由拼装驾驶舱模块显隐与顺序，支持导出/导入工作区蓝图">⚙ 拼装</button>
+            </div>
           </div>
         </div>
 
@@ -197,12 +199,14 @@
                   <button data-style="line" class="is-active">折线</button>
                   <button data-style="bar">柱状</button>
                 </div>
-                <div class="seg" id="ov-scale-seg" title="数据跨量级时可切换对数刻度查看细节">
+                <div class="seg" id="ov-scale-seg" title="数据跨量级时可切换对数刻度或归一化 % 查看细节">
                   <button data-scale="linear" class="is-active">线性</button>
                   <button data-scale="log">对数</button>
+                  <button data-scale="norm">归一%</button>
                 </div>
                 <button class="btn sm" id="btn-ov-cum" title="切换按日增量或累计曲线">累计: 关</button>
                 <button class="btn sm" id="btn-ov-avg" title="在趋势图上叠加周期均值参考虚线">均值线</button>
+                <button class="btn sm" id="btn-ov-png" title="导出 2× 高清 PNG">PNG</button>
               </div>
             </div>
             <div class="chart-wrap" id="ov-chart"></div>
@@ -808,7 +812,7 @@
           <div class="cap-grid">
             <div class="cap-item"><h4>1. 创作与 14 端改写</h4><p>写入母本、违禁词与 GEO 体检、一键生成 14 平台原生变体。</p></div>
             <div class="cap-item"><h4>2. 官网直发与社媒接力</h4><p>L1 官网/官方 API 直发；小红书/抖音生成零密码 Chrome 接力单。</p></div>
-            <div class="cap-item"><h4>3. 社媒与全电商采集</h4><p>自动追踪社媒帖子、17 平台商详 SEO/GEO 体检与卖家数据同步。</p></div>
+            <div class="cap-item"><h4>3. 社媒与全电商采集</h4><p>自动追踪社媒帖子、19 平台商详 SEO/GEO 体检与卖家数据同步。</p></div>
             <div class="cap-item"><h4>4. 归因复盘与只读精算</h4><p>查询全链路内容账单，调用只读 SocialROI 引擎评估三档净利。</p></div>
           </div>
 
@@ -848,7 +852,7 @@
           <div class="card-head">
             <div>
               <h3 class="card-title">独立可拆解微服务注册表</h3>
-              <div class="card-sub">底层 M1–M7 均支持独立安装与按需启停；停用后对应工作台视图与 MCP 工具自动下线</div>
+              <div class="card-sub">底层 M1–M8 均支持独立安装与按需启停；停用后对应工作台视图与 MCP 工具自动下线</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <input id="reg-url" type="text" placeholder="挂载外部模块，如 http://127.0.0.1:8101" style="width:260px;" />
@@ -932,12 +936,12 @@
 </div>
 
 <script type="module">
-  import { esc, fmtNum, fmtMoney, currSymbol, USD_FX_RATE, fmtDelta, downloadCSV, exportJSON, exportChartPNG, renderSkeleton, renderLineChart, renderBarChart, renderFunnelChart, renderDonut, renderScoreRing, renderBarList, showToast, getHelmLang, setHelmLang, isEn, tr, translateZhToEn } from './omni-charts.js';
+  import { esc, fmtNum, fmtAxisNum, fmtMoney, currSymbol, USD_FX_RATE, fmtDelta, downloadCSV, exportJSON, exportChartPNG, renderSkeleton, renderLineChart, renderBarChart, renderFunnelChart, renderDonut, renderScoreRing, renderBarList, showToast, getHelmLang, setHelmLang, isEn, tr, translateZhToEn } from './omni-charts.js';
 
   // --- Shell Bilingual ZH / EN Engine (Lossless WeakMap Restoration + Instant Re-render) ---
   const SHELL_ZH_EN = [
     ['一站式全景查看全部经营指标、多维交互图表、内容分发、社媒直采、全电商/O2O、SEO/GEO、客户线索、ROI 与系统治理', 'Unified panoramic cockpit for KPIs, multi-dim interactive charts, content dispatch, social auto-capture, omni e-com/O2O, SEO/GEO, leads, ROI & governance'],
-    ['全渠道曝光 · 官网访客 · 电商 GMV · 成交营收 · 全链路归因', 'Omni-Channel Reach · Human Visits · E-Com GMV · Attributed Revenue · Full-Funnel Lineage'],
+    ['全渠道曝光 · 官网访客 · 电商 GMV · 成交营收 · 全链路归因', 'Reach · Visits · E-Com GMV · Revenue · Lineage'],
     ['跨品牌/时间/渠道/指标自由组合筛选 · 折线/柱状/漏斗/环形图表', 'Cross-brand, timeframe, channel & metric filters · Line / Bar / Funnel / Donut charts'],
     ['母本撰写 · 真机封面 · 一键多端变体 · 广告法与 GEO 自检', 'Master drafts · Device previews · 14-platform variants · Compliance & GEO preflight'],
     ['L1 官方直发与 L2 零密码浏览器接力工单队列', 'L1 official API publish & L2 zero-password browser handoff queue'],
@@ -957,10 +961,13 @@
     ['TikHub 外挂 · 16 项官方/电商/O2O API Key · 7 路 Webhook · 日志导入', 'TikHub bridge · 16 official/e-com/O2O API keys · 7 webhooks · log import'],
     ['定时排期/社媒/漂移自动调度 · 一键周报 · 全量备份与操作审计日志', 'Automated scheduler · Executive visual reports · Full backups & audit trail'],
     ['切换单人/团队强鉴权模式 · 管理成员账号、品牌授权与服务端权限矩阵', 'Switch single-user / team RBAC mode · Manage users, brand scope & server matrix'],
+    ['Cursor / Antigravity / Hermes 一键接入配置与工具权限清单', 'Cursor / Antigravity / Hermes one-click MCP setup & tool policies'],
     ['Cursor / Claude / OpenClaw 一键接入配置与工具权限清单', 'Cursor / Antigravity / Hermes one-click MCP setup & tool policies'],
     ['插件热插拔启停、独立运行健康探测与动态注册', 'Hot-pluggable modules, standalone health checks & dynamic registration'],
-    ['传播心理学 6 维 × 14 平台一手算法 × 2026 实证 GEO', '6D Media Psychology × 14 First-Party Platform Algorithms × 2026 Empirical GEO'],
-    ['锚定 via54-kb + 2024–2026 顶会与官方工程论文', 'Anchored on 2024–2026 peer-reviewed & first-party platform research'],
+    ['传播心理学 6 维 × 14 平台算法 × GEO', '6D Psychology × 14 Platform Engines × GEO'],
+    ['传播心理学 6 维 × 14 平台一手算法 × 2026 实证 GEO', '6D Psychology × 14 Platform Engines × 2026 GEO'],
+    ['锚定 2024–2026 顶会与官方工程论文', '2024–2026 peer-reviewed & first-party research'],
+    ['锚定 via54-kb + 2024–2026 顶会与官方工程论文', '2024–2026 peer-reviewed & first-party research'],
     ['点击行动按钮直接进入处理界面或切换至对应岗位工作台', 'Click any action button to jump straight into the workflow or role workspace'],
     ['点击列标题排序 · 点击任意一行在右侧抽屉查看全链路归因时间线', 'Click headers to sort · Click any row to inspect full-funnel lineage in drawer'],
     ['点击下方指标标签自由叠加或单选对比，同步响应品牌、时间窗与渠道筛选', 'Toggle metric chips below to overlay trends across active brand, window & channel'],
@@ -979,6 +986,7 @@
     ['支持批量导入线索、电商成交快照、社媒作品与品牌空间，或一键导出全量 JSON 数据包与 OpenAPI 3.1 规范', 'Bulk-import leads, e-com snapshots, social posts & brands, or export full JSON & OpenAPI 3.1'],
     ['一次配置即自动赋能 M1 多端变体改写、M5 AutoGEO 与报告摘要；默认纯本地确定性规则引擎零成本离线运行，密钥仅服务端脱敏保存且不入备份包', 'Configure once to power M1 variants, M5 AutoGEO & report summaries; runs offline deterministic rules by default'],
     ['将下方 MCP 地址接入 Cursor / Antigravity / Hermes / Codex，一句话完成写稿、14 端适配、商品 SEO/GEO 体检与归因查询', 'Connect this Streamable HTTP MCP endpoint to Cursor, Antigravity, Hermes, or Codex for end-to-end growth automation'],
+    ['底层 M1–M8 均支持独立安装与按需启停；停用后对应工作台视图与 MCP 工具自动下线', 'All M1–M8 microservices run standalone or hot-plug into Hub; disabling removes nav & MCP tools cleanly'],
     ['底层 M1–M7 均支持独立安装与按需启停；停用后对应工作台视图与 MCP 工具自动下线', 'All M1–M8 microservices run standalone or hot-plug into Hub; disabling removes nav & MCP tools cleanly'],
     ['搜索功能菜单、切换品牌空间、视角、文章归因或快捷操作…', 'Search views, switch brand workspaces, roles, content lineage, or quick actions…'],
     ['输入框外任意位置直接按键即可响应，提升高频运营与巡检效率', 'Press shortcuts anywhere outside inputs for rapid operator navigation'],
@@ -1019,61 +1027,85 @@
     ['GMV ¥', 'GMV $'],
     ['可立即巡检并确认多平台分发工单进度。', 'Review and confirm multi-platform dispatch tickets immediately.'],
     ['支持切换维度、折线/柱状与累计', 'switch metric, Line/Bar & Cumulative'],
-    ['26 引擎 AI 引用与衰减', '26-Engine Citations & Decay'],
+    ['26 引擎 AI 引用与衰减', '26-Engine Citations'],
     ['GEO AI 引用健康度', 'GEO AI Citation Health'],
-    ['全部品牌空间', 'All Brand Workspaces'],
+    ['全部品牌空间', 'All Brands'],
     ['归因线索营收', 'Attributed Revenue'],
     ['归因成交营收', 'Attributed Revenue'],
     ['查看线索库 →', 'Open Leads →'],
-    ['查看电商漏斗 →', 'Open E-Com Funnel →'],
+    ['查看电商漏斗 →', 'Open E-Com →'],
     ['查看分发队列 →', 'Open Dispatch →'],
-    ['已剔除爬虫', 'Bots Filtered'],
-    ['免短链', 'No-Link Capture'],
+    ['已剔除爬虫', 'No Bots'],
+    ['免短链', 'Auto-Sync'],
     ['GEO 雷达', 'GEO Radar'],
     ['正常运转', 'Healthy'],
     ['待处理', 'Action'],
     ['紧急', 'Urgent'],
-    ['全量总控视角（全部信息）', 'Panoramic Control Plane (All Views)'],
-    ['老板 / 增长一号位', 'Executive / Growth Lead'],
-    ['内容与社媒运营', 'Content & Social Ops'],
-    ['电商增长运营', 'E-Commerce Growth'],
-    ['SEO / GEO 分析师', 'SEO / GEO Analyst'],
-    ['销售与商务', 'Sales & BD'],
-    ['系统与连接中心', 'System & Connections'],
-    ['全域总览与图表', 'Executive & Analytics'],
+    ['全量总控视角（全部信息）', 'Panoramic (All Views)'],
+    ['老板 / 增长一号位', 'Executive Cockpit'],
     ['内容与社媒运营', 'Content & Social'],
-    ['全电商与 O2O', 'E-Commerce & O2O'],
-    ['SEO / GEO 护城河', 'SEO / GEO Moat'],
+    ['电商增长运营', 'E-Commerce & O2O'],
+    ['SEO / GEO 分析师', 'SEO & GEO Analyst'],
+    ['销售与商务', 'Sales & BD'],
+    ['系统与连接中心', 'System & Ops'],
+    ['全域总览与图表', 'Overview & Charts'],
+    ['全电商与 O2O', 'E-Com & O2O'],
+    ['SEO / GEO 护城河', 'SEO & GEO Moat'],
     ['线索与 ROI 精算', 'Leads & ROI'],
-    ['系统配置与治理', 'Governance & System'],
+    ['系统配置与治理', 'System & Ops'],
     ['全域经营驾驶舱', 'Executive Cockpit'],
-    ['多维交互数据看板', 'Multi-Dim Analytics'],
-    ['多平台分发与排期', 'Dispatch & Schedule'],
-    ['MCG 算法引擎与 A/B', 'MCG Engine & A/B Lab'],
-    ['全渠道线索与成交', 'Leads & Revenue CRM'],
-    ['自动巡检、备份与审计', 'Scheduler, Backup & Audit'],
-    ['成员与角色权限 (RBAC)', 'Team & Roles (RBAC)'],
-    ['AI 助手接入 MCP', 'AI Agent & MCP'],
+    ['多维交互数据看板', 'Multi-Dim Charts'],
+    ['创作与 14 端预览', 'Content Studio'],
+    ['多平台分发与排期', 'Dispatch & Queue'],
+    ['社媒自动采集与评论', 'Social Auto-Sync'],
+    ['归因短链与二维码', 'Shortlinks & QR'],
+    ['全电商漏斗与 GMV', 'E-Com Funnel & GMV'],
+    ['电商访客漏斗与订单', 'E-Com Funnel'],
+    ['商详 SEO/GEO 与 AI 雷达', 'Product SEO & GEO'],
+    ['站点与电商店铺资产', 'Sites & Stores'],
+    ['站点与电商店铺接入', 'Sites & Stores'],
+    ['电商店铺与独立站资产', 'Sites & Stores'],
+    ['访客地图与 AI 爬虫', 'Visitors & AI Bots'],
+    ['网页 SEO/GEO 与 SERP', 'Web SEO & SERP'],
+    ['电商商详 Schema 诊断', 'SKU Schema Audit'],
+    ['38-Bot AI 爬虫矩阵', '38-Bot AI Matrix'],
+    ['AutoGEO 结构化改写', 'AutoGEO Rewriter'],
+    ['MCG 算法引擎与 A/B', 'MCG Engine & A/B'],
+    ['MCG 算法与漂移监控', 'MCG & Drift Guard'],
+    ['MCG 算法引擎 (M8)', 'MCG Engine (M8)'],
+    ['MCG 算法引擎调参 (M8)', 'MCG Tuning (M8)'],
+    ['全渠道线索与成交', 'Leads & Deals'],
+    ['全渠道线索与营收', 'Leads & Revenue'],
+    ['全部客户与成交管理', 'All Leads & CRM'],
+    ['高意向线索收件箱', 'HOT Leads Inbox'],
+    ['买家问答与中差评预警', 'Buyer Q&A & Alerts'],
+    ['ROI 预算与实盘精算', 'ROI & Waterfall'],
+    ['种草转化 ROI 测算', 'Social ROI Sim'],
+    ['AI 搜索与购物声量', 'AI Search & SoM'],
+    ['外挂密钥、Webhook 与埋点', 'Keys & Webhooks'],
+    ['自动巡检、备份与审计', 'Ops, Backup & Audit'],
+    ['成员与角色权限 (RBAC)', 'Roles & RBAC'],
+    ['AI 助手接入 MCP', 'AI Agents & MCP'],
     ['可拆解模块管理', 'Modular Plugins'],
     ['内容今日工作台', 'Content Today'],
     ['电商今日工作台', 'E-Com Today'],
     ['GEO 流量态势台', 'GEO Traffic Radar'],
     ['销售今日工作台', 'Sales Today'],
     ['系统状态与连接总览', 'System Status'],
-    ['当前工作台视角', 'Active Workspace View'],
-    ['快速跳转 / 搜索…', 'Quick Jump / Search…'],
+    ['当前工作台视角', 'Workspace'],
+    ['快速跳转 / 搜索…', 'Quick Jump…'],
     ['via54Helm 全域总览 ↗', 'via54Helm Overview ↗'],
-    ['实时事件总线', 'Realtime Event Bus'],
-    ['单人模式', 'Single-User'],
-    ['单人切换', 'Quick Switch'],
+    ['实时事件总线', 'Live Event Bus'],
+    ['单人模式', 'Solo'],
+    ['单人切换', 'Solo'],
     ['实时聚合', 'Live Rollup'],
     ['实时计算', 'Live Score'],
-    ['展开多维看板 →', 'Open Analytics →'],
+    ['展开多维看板 →', 'Analytics →'],
     ['多维交互看板', 'Analytics'],
     ['访客与线索', 'Visits & Leads'],
     ['流量与线索', 'Traffic & Leads'],
     ['社媒曝光互动', 'Social Reach'],
-    ['AI 爬虫与引用', 'AI Crawls & Citations'],
+    ['AI 爬虫与引用', 'AI Crawls & Cited'],
     ['AI 抓取 / 引用', 'AI Crawl / Cited'],
     ['归因营收', 'Attributed Rev'],
     ['归因线索与营收', 'Leads & Revenue'],
@@ -1081,9 +1113,12 @@
     ['官网真人访问', 'Human Visits'],
     ['社媒平台曝光', 'Social Reach'],
     ['内容资产', 'Content Assets'],
-    ['经营周报', 'Exec Report'],
-    ['MD 导出', 'MD Export'],
-    ['拼装布局', 'Customize'],
+    ['经营周报', 'Report'],
+    ['MD 导出', 'MD'],
+    ['拼装布局', 'Layout'],
+    ['拼装', 'Layout'],
+    ['归一%', 'Norm%'],
+    ['多平台分发覆盖度', 'Channel Coverage'],
     ['对比品牌组合', 'Brand Subset'],
     ['全部 7 品牌', 'All Brands'],
     ['国内品牌 (5)', 'CN Domestic'],
@@ -1207,6 +1242,14 @@
     if (!hasZh && !hasYen) return raw;
     // Dynamic regex phrases first (including RMB ¥ -> USD $ conversion at 1 USD = 7.20 CNY)
     let out = raw
+      .replace(/高意向\s*(\d+)\s*·\s*成交\s*(\d+)\s*笔/g, '$1 HOT · $2 won')
+      .replace(/已覆盖\s*(\d+)\s*个活跃渠道/g, '$1 active channels covered')
+      .replace(/已分发\s*([\d,]+)\s*篇/g, '$1 published')
+      .replace(/([\d,]+)\s*独立\s*IP/g, '$1 IPs')
+      .replace(/(\d[\d,]*)\s*线索\s*\((\d[\d,]*)\s*高意向\)/g, '$1 leads · $2 HOT')
+      .replace(/(\d[\d,]*)\s*成交/g, '$1 won')
+      .replace(/(\d[\d,]*)\s*订单\s*·\s*(\d[\d,]*)\s*监控商详/g, '$1 orders · $2 SKUs')
+      .replace(/赞\s*([\d.,]+[万亿kKmMbB]?)\s*·\s*评\s*([\d.,]+[万亿kKmMbB]?)/g, '$1 likes · $2 cmts')
       .replace(/(\d+)\s*条高意向\s*HOT\s*线索待销售跟进/g, '$1 HOT leads awaiting sales follow-up')
       .replace(/包含独立站\s*(?:Order|订单)\s*Webhook\s*实时订单与国内\/跨境\/O2O\s*卖家后台同步成交额[。.]?/g, 'Includes live DTC Order Webhook streams and CN / Cross-Border / O2O seller syncs.')
       .replace(/全电商已汇总\s*¥([\d,]+)\s*成交\s*GMV（(\d+)\s*平台）/g, (_, amt, n) => {
@@ -1216,8 +1259,7 @@
       .replace(/内容团队有\s*(\d+)\s*条待确认\s*L2\s*发布工单/g, '$1 pending L2 browser-handoff publish tickets')
       .replace(/近\s*(\d+)\s*天全渠道归因趋势（([^）]+)）/g, 'Last $1d omni-channel attribution trend ($2)')
       .replace(/已确认\s*(\d+)\s*次\s*AI\s*搜索引用/g, '$1 verified AI search citations')
-      .replace(/引用\s*(\d[\d,]*)\s*次/g, '$1 Citations')
-      .replace(/赞\s*([\d,]+)\s*·\s*评\s*([\d,]+)/g, 'Likes $1 · Comments $2')
+      .replace(/引用\s*(\d[\d,]*)\s*次/g, '$1 citations')
       .replace(/(\d+)\s*活跃\(5m\)/g, '$1 active(5m)')
       .replace(/(\d+)\s*事\(24h\)/g, '$1 ev(24h)')
       .replace(/(\d[\d,]*)\s*曝/g, '$1 views')
@@ -2068,18 +2110,21 @@
       const ancEl = document.getElementById('ov-mcg-anchor');
       const pillsEl = document.getElementById('ov-mcg-cadence-pills');
       if (verEl) {
-        verEl.textContent = `MCG Core v${st.algo_version || '1.0.0'} · ${st.overall_status || 'FRESH'} · #${st.weights_sha256 || ''}`;
+        const shaTag = st.weights_sha256 && st.weights_sha256 !== 'demo-protected' ? ` · #${st.weights_sha256}` : '';
+        verEl.textContent = `MCG v${st.algo_version || '1.0.0'} · ${st.overall_status || 'FRESH'}${shaTag}`;
         verEl.className = `badge mono ${st.overall_status === 'FRESH' ? 'ok' : (st.overall_status === 'DRIFT_ALERT' ? 'err' : 'warn')}`;
       }
       if (ancEl) {
         const bnb = st.brand_vs_nonbrand || {};
-        ancEl.textContent = `锚定 ${st.kb_anchor || 'via54-kb'} · 品牌词引用 ${bnb.brand_rate_pct || 0}% vs 非品牌词 ${bnb.nonbrand_rate_pct || 0}%`;
+        ancEl.textContent = `品牌词引用 ${bnb.brand_rate_pct || 0}% vs 非品牌词 ${bnb.nonbrand_rate_pct || 0}%`;
+        ancEl.title = `锚定 ${st.kb_anchor || 'via54Lab Core IP'} · 品牌词引用 ${bnb.brand_rate_pct || 0}% vs 非品牌词 ${bnb.nonbrand_rate_pct || 0}%`;
       }
       if (pillsEl && Array.isArray(st.tiers)) {
         pillsEl.innerHTML = st.tiers.map(t =>
-          `<span class="badge ${t.status === 'OK' ? 'ok' : 'warn'} mono" style="font-size:10.5px;" title="${esc(t.name)} · 熔断线：${esc(t.drift_trigger)}">${esc(t.tier)} ${t.interval_days}d (剩${t.days_remaining}d)</span>`
+          `<span class="badge ${t.status === 'OK' ? 'ok' : 'warn'} mono" title="${esc(t.name)} · 剩 ${t.days_remaining}d · 熔断线：${esc(t.drift_trigger)}">${esc(t.tier)} ${t.interval_days}d</span>`
         ).join('');
       }
+      if (state.lang === 'en') applyShellDomI18n('en');
     } catch {}
   }
 
@@ -2117,7 +2162,7 @@
       { lbl: '内容资产', val: fmtNum(t.contents), foot: `已分发 ${fmtNum(t.published_content)} 篇`, badge: '创作库', cls: 'info', delta: '', nav: isAll ? 'all-studio' : 'switch:content' },
       { lbl: '全电商 GMV', val: `¥${fmtNum(Math.round(t.ecom_gmv_rmb || 0))}`, foot: `${fmtNum(t.ecom_orders || 0)} 订单 · ${t.ecom_pages_count || 0} 监控商详`, badge: '19 平台', cls: 'ok', delta: '', nav: isAll ? 'all-ecom' : 'exec-ecom' },
       { lbl: '官网真人访问', val: fmtNum(t.visits), foot: `${fmtNum(t.unique_ips)} 独立 IP`, badge: '已剔除爬虫', cls: 'info', delta: deltaHtml(dl.visits), nav: isAll ? 'all-traffic' : 'switch:seo_geo' },
-      { lbl: '社媒平台曝光', val: fmtNum(t.platform_views), foot: `赞 ${fmtNum(t.platform_likes)} · 评 ${fmtNum(t.platform_comments)}`, badge: '免短链', cls: 'ok', delta: deltaHtml(dl.platform_views), nav: isAll ? 'all-social' : 'switch:content' },
+      { lbl: '社媒平台曝光', val: fmtNum(t.platform_views), foot: `赞 ${fmtAxisNum(t.platform_likes)} · 评 ${fmtAxisNum(t.platform_comments)}`, badge: '免短链', cls: 'ok', delta: deltaHtml(dl.platform_views), nav: isAll ? 'all-social' : 'switch:content' },
       { lbl: 'AI 爬虫与引用', val: fmtNum(t.ai_crawls), foot: `引用 ${t.geo_cited} 次`, badge: 'GEO 雷达', cls: 'purple', delta: deltaHtml(dl.ai_crawls), nav: isAll ? 'all-decay' : 'exec-geo' },
       { lbl: '归因线索营收', val: `¥${fmtNum(Math.round(t.revenue_rmb || 0))}`, foot: `${t.leads} 线索 (${t.hot_leads} 高意向)`, badge: `${t.conversions} 成交`, cls: 'ok', delta: deltaHtml(dl.revenue_rmb), nav: isAll ? 'all-leads' : 'exec-leads' },
     ].map(k => `
@@ -3346,6 +3391,10 @@
     e.currentTarget.classList.toggle('primary', state.ovShowAvg);
     renderOverviewChart();
   });
+  document.getElementById('btn-ov-png')?.addEventListener('click', () => {
+    const ok = exportChartPNG(document.getElementById('ov-chart'), `via54-helm-trend-${state.brandId}-${state.days}d.png`);
+    showToast(ok ? tr('已导出 2× 高清趋势图 PNG', 'Exported 2× HD Trend PNG') : tr('暂无可导出的图表', 'No chart available to export'));
+  });
 
   // --- v3.0 New Brand Cold-Start 4-Step Onboarding Checklist ---
   function renderBrandOnboardingCard(brandId, kpis) {
@@ -3924,7 +3973,7 @@
       renderAnalyticsBrandComparison();
       renderAnalyticsFunnel();
       renderAnalyticsBreakdown();
-      renderAnalyticsLeads();
+      renderAnalyticsLeadsBreakdown();
       applyShellDomI18n(state.lang);
     } else if (!document.getElementById('pane-role-home').classList.contains('hidden')) {
       loadRoleHome();

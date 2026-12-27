@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -335,7 +336,7 @@ func (se *SchedulerEngine) RunJobNow(id, actor string) (*ScheduledJob, error) {
 			}
 			summary = fmt.Sprintf("MCG 状态=%s · 漂移告警 %d 条 · 11天复新提醒 %d 篇", ovSt, len(alerts), rfCnt)
 			if ovSt == "DRIFT_ALERT" || len(alerts) > 0 {
-				_, _ = se.hub.SendNtfyAlert("via54OmniHub 定时漂移预警", summary, "high")
+				_, _ = se.hub.SendNtfyAlert("via54Helm 定时漂移预警", summary, "high")
 			}
 		}
 	case "daily_data_backup":
@@ -421,7 +422,7 @@ func (h *HubServer) CreateBackupSnapshot() (string, int64, error) {
 	if err := os.MkdirAll(backupDir, 0o755); err != nil {
 		return "", 0, err
 	}
-	fname := fmt.Sprintf("via54-omnihub-backup-%s.tar.gz", time.Now().UTC().Format("20060102_150405"))
+	fname := fmt.Sprintf("via54-helm-backup-%s.tar.gz", time.Now().UTC().Format("20060102_150405"))
 	full := filepath.Join(backupDir, fname)
 	f, err := os.Create(full)
 	if err != nil {
@@ -484,9 +485,9 @@ const reportUSDFXRate = 7.20
 func fmtMoneyReport(v interface{}, isEN bool) string {
 	val := toFloat64(v)
 	if isEN {
-		return "$" + fmtCommaInt(val/reportUSDFXRate)
+		return "$" + fmtCommaInt(math.Round(val/reportUSDFXRate))
 	}
-	return "¥" + fmtCommaInt(val)
+	return "¥" + fmtCommaInt(math.Round(val))
 }
 
 func (h *HubServer) GenerateExecutiveReport(days int, brandID, format string) (string, string) {

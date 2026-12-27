@@ -44,8 +44,8 @@ func (h *HubServer) ProbeEcosystem() map[string]interface{} {
 	}
 	kbURL := strings.TrimRight(envOr("VIA54_KB_URL", "http://127.0.0.1:8547"), "/")
 	ntfyURL := strings.TrimRight(envOr("VIA54_NTFY_URL", "http://127.0.0.1:8580"), "/")
-	ntfyTopic := envOr("VIA54_NTFY_TOPIC", "via54-omnihub")
-	pvNtfyTopic := envOr("VIA54_PV_NTFY_TOPIC", "via54-omnihub-pv")
+	ntfyTopic := envOr("VIA54_NTFY_TOPIC", "via54-helm")
+	pvNtfyTopic := envOr("VIA54_PV_NTFY_TOPIC", "via54-helm-pv")
 	mindnoteURL := strings.TrimRight(envOr("VIA54_MINDNOTE_URL", "http://127.0.0.1:8546"), "/")
 
 	client := directHTTPClient(1800 * time.Millisecond)
@@ -262,7 +262,7 @@ func (h *HubServer) ProbeEcosystem() map[string]interface{} {
 
 func (h *HubServer) SendNtfyAlert(title, message, priority string) (bool, string) {
 	ntfyURL := strings.TrimRight(envOr("VIA54_NTFY_URL", "http://127.0.0.1:8580"), "/")
-	ntfyTopic := envOr("VIA54_NTFY_TOPIC", "via54-omnihub")
+	ntfyTopic := envOr("VIA54_NTFY_TOPIC", "via54-helm")
 	if priority == "" {
 		priority = "default"
 	}

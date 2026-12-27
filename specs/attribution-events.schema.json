@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://via54.net/schemas/omnihub/attribution-events.v1.schema.json",
-  "title": "via54OmniHub Canonical Attribution Event (CloudEvents 1.0 Profile)",
+  "$id": "https://via54.net/schemas/helm/attribution-events.v1.schema.json",
+  "title": "via54Helm Canonical Attribution Event (CloudEvents 1.0 Profile)",
   "type": "object",
   "required": ["specversion", "id", "source", "type", "time", "data"],
   "properties": {

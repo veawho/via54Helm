@@ -1,4 +1,4 @@
-# via54OmniHub Channel Adapter SDK & Execution Planes
+# via54Helm Channel Adapter SDK & Execution Planes
 
 Every external website or social channel integrates with `M2 dispatch` through a pluggable **Channel Adapter** classified into one of three strict execution planes:
 

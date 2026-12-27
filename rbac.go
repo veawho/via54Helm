@@ -400,13 +400,13 @@ func UserAllowsBrand(user *PublicUser, brandID string) bool {
 
 // Public routes that external visitors, sites, shortlinks, and webhooks must always reach.
 func IsPublicBypassPath(method, path string) bool {
-	if path == "/" || path == "/index.html" || path == "/favicon.ico" || path == "/favicon.svg" || path == "/via54-omnihub.svg" || path == "/health" || path == "/omni-ui.css" || path == "/omni-charts.js" {
+	if path == "/" || path == "/index.html" || path == "/favicon.ico" || path == "/favicon.svg" || path == "/via54-helm.svg" || path == "/health" || path == "/omni-ui.css" || path == "/omni-charts.js" {
 		return true
 	}
 	if strings.HasPrefix(path, "/r/") || strings.HasPrefix(path, "/api/v1/auth/") {
 		return true
 	}
-	if strings.HasSuffix(path, "/omni-ui.css") || strings.HasSuffix(path, "/omni-charts.js") || strings.HasSuffix(path, "/world-map-data.json") || strings.HasSuffix(path, "/via54-omnihub.svg") {
+	if strings.HasSuffix(path, "/omni-ui.css") || strings.HasSuffix(path, "/omni-charts.js") || strings.HasSuffix(path, "/world-map-data.json") || strings.HasSuffix(path, "/via54-helm.svg") {
 		return true
 	}
 	if path == "/m/pulse-analytics/pulse.js" || path == "/m/leads-bridge/lead-form.js" {
