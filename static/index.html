@@ -942,7 +942,7 @@
   const SHELL_ZH_EN = [
     ['一站式全景查看全部经营指标、多维交互图表、内容分发、社媒直采、全电商/O2O、SEO/GEO、客户线索、ROI 与系统治理', 'Unified panoramic cockpit for KPIs, multi-dim interactive charts, content dispatch, social auto-capture, omni e-com/O2O, SEO/GEO, leads, ROI & governance'],
     ['全渠道曝光 · 官网访客 · 电商 GMV · 成交营收 · 全链路归因', 'Reach · Visits · E-Com GMV · Revenue · Lineage'],
-    ['跨品牌/时间/渠道/指标自由组合筛选 · 折线/柱状/漏斗/环形图表', 'Cross-brand, timeframe, channel & metric filters · Line / Bar / Funnel / Donut charts'],
+    ['跨品牌/时间/渠道/指标自由组合筛选 · 折线/柱状/漏斗/环形图表', 'Brand, window, channel & metric filters · Multi-chart explorer'],
     ['母本撰写 · 真机封面 · 一键多端变体 · 广告法与 GEO 自检', 'Master drafts · Device previews · 14-platform variants · Compliance & GEO preflight'],
     ['L1 官方直发与 L2 零密码浏览器接力工单队列', 'L1 official API publish & L2 zero-password browser handoff queue'],
     ['14 平台全自动曝光/点赞/评论监控与高意向线索捕获', 'Automated 14-platform reach/likes/comments capture & HOT lead detection'],
@@ -1027,6 +1027,29 @@
     ['GMV ¥', 'GMV $'],
     ['可立即巡检并确认多平台分发工单进度。', 'Review and confirm multi-platform dispatch tickets immediately.'],
     ['支持切换维度、折线/柱状与累计', 'switch metric, Line/Bar & Cumulative'],
+    ['全域 6 级漏斗：社媒曝光 → 互动 → 访客 → 线索 → 高意向 → 成交', '6-Stage: Reach → Engage → Visits → Leads → HOT → Won'],
+    ['社媒曝光触达', 'Social Reach'],
+    ['社媒互动(赞+评)', 'Social Engage'],
+    ['真实访客点击', 'Human Visits'],
+    ['高意向商机', 'HOT Leads'],
+    ['归因成单', 'Deals Won'],
+    ['独立站访客', 'Site Visits'],
+    ['社媒曝光量', 'Social Views'],
+    ['社媒点赞数', 'Social Likes'],
+    ['社媒点赞', 'Social Likes'],
+    ['社媒评论', 'Social Comments'],
+    ['高意向 HOT', 'HOT Leads'],
+    ['AI 引用成功数', 'AI Citations'],
+    ['AI 引用率 (%)', 'AI Citation Rate (%)'],
+    ['电商成交订单', 'E-Com Orders'],
+    ['商详 AI GEO 均分', 'Avg SKU GEO'],
+    ['客户线索总量', 'Total Leads'],
+    ['全部渠道', 'All Channels'],
+    ['内容触达', 'Reach'],
+    ['真人流量', 'Human'],
+    ['GEO 表现', 'GEO'],
+    ['全渠道捕获', 'Omni-Capture'],
+    ['实盘归因', 'Verified'],
     ['26 引擎 AI 引用与衰减', '26-Engine Citations'],
     ['GEO AI 引用健康度', 'GEO AI Citation Health'],
     ['全部品牌空间', 'All Brands'],
@@ -1242,20 +1265,26 @@
     if (!hasZh && !hasYen) return raw;
     // Dynamic regex phrases first (including RMB ¥ -> USD $ conversion at 1 USD = 7.20 CNY)
     let out = raw
+      .replace(/全电商已汇总\s*¥([\d,]+)\s*成交\s*GMV（(\d+)\s*平台）/g, (_, amt, n) => {
+        const usd = Math.round(Number(amt.replace(/,/g, '')) / USD_FX_RATE).toLocaleString('en-US');
+        return `Omni E-Com GMV reached $${usd} (${n} channels)`;
+      })
       .replace(/高意向\s*(\d+)\s*·\s*成交\s*(\d+)\s*笔/g, '$1 HOT · $2 won')
+      .replace(/高意向\s*HOT\s*([\d,]+)\s*条/g, '$1 HOT leads')
+      .replace(/成交\s*([\d,]+)\s*笔订单/g, '$1 orders')
+      .replace(/已成交\s*([\d,]+)\s*笔/g, '$1 deals won')
+      .replace(/成交\s*([\d,]+)\s*笔/g, '$1 won')
+      .replace(/抽检\s*([\d,]+)\s*次/g, '$1 probes')
+      .replace(/电商商详\s*UV\s*([\d,]+)/g, 'SKU UV $1')
       .replace(/已覆盖\s*(\d+)\s*个活跃渠道/g, '$1 active channels covered')
       .replace(/已分发\s*([\d,]+)\s*篇/g, '$1 published')
       .replace(/([\d,]+)\s*独立\s*IP/g, '$1 IPs')
       .replace(/(\d[\d,]*)\s*线索\s*\((\d[\d,]*)\s*高意向\)/g, '$1 leads · $2 HOT')
       .replace(/(\d[\d,]*)\s*成交/g, '$1 won')
       .replace(/(\d[\d,]*)\s*订单\s*·\s*(\d[\d,]*)\s*监控商详/g, '$1 orders · $2 SKUs')
-      .replace(/赞\s*([\d.,]+[万亿kKmMbB]?)\s*·\s*评\s*([\d.,]+[万亿kKmMbB]?)/g, '$1 likes · $2 cmts')
+      .replace(/赞\s*([\d.,]+[万亿kKmMbB]?)\s*·\s*评\s*([\d.,]+[万亿kKmMbB]?)/g, '$1 ♥ · $2 💬')
       .replace(/(\d+)\s*条高意向\s*HOT\s*线索待销售跟进/g, '$1 HOT leads awaiting sales follow-up')
       .replace(/包含独立站\s*(?:Order|订单)\s*Webhook\s*实时订单与国内\/跨境\/O2O\s*卖家后台同步成交额[。.]?/g, 'Includes live DTC Order Webhook streams and CN / Cross-Border / O2O seller syncs.')
-      .replace(/全电商已汇总\s*¥([\d,]+)\s*成交\s*GMV（(\d+)\s*平台）/g, (_, amt, n) => {
-        const usd = Math.round(Number(amt.replace(/,/g, '')) / USD_FX_RATE).toLocaleString('en-US');
-        return `Omni E-Com GMV reached $${usd} (${n} channels)`;
-      })
       .replace(/内容团队有\s*(\d+)\s*条待确认\s*L2\s*发布工单/g, '$1 pending L2 browser-handoff publish tickets')
       .replace(/近\s*(\d+)\s*天全渠道归因趋势（([^）]+)）/g, 'Last $1d omni-channel attribution trend ($2)')
       .replace(/已确认\s*(\d+)\s*次\s*AI\s*搜索引用/g, '$1 verified AI search citations')
@@ -2601,7 +2630,7 @@
     // KPI strip
     const k = data.kpis || {};
     document.getElementById('an-kpis').innerHTML = [
-      { lbl: '社媒曝光', val: fmtNum(k.platform_views), foot: `赞 ${fmtNum(k.platform_likes)} · 评 ${fmtNum(k.platform_comments)}`, badge: '内容触达', cls: 'info' },
+      { lbl: '社媒曝光', val: fmtNum(k.platform_views), foot: `赞 ${fmtAxisNum(k.platform_likes)} · 评 ${fmtAxisNum(k.platform_comments)}`, badge: '内容触达', cls: 'info' },
       { lbl: '独立站访客', val: fmtNum(k.visits), foot: `电商商详 UV ${fmtNum(k.ecom_uv)}`, badge: '真人流量', cls: 'info' },
       { lbl: 'AI 爬虫与引用', val: `${fmtNum(k.ai_crawls)} / ${fmtNum(k.geo_cited)}`, foot: `抽检 ${fmtNum(k.geo_samples)} 次`, badge: 'GEO 表现', cls: 'purple' },
       { lbl: '全电商 GMV', val: `¥${fmtNum(Math.round(k.ecom_gmv_rmb || 0))}`, foot: `成交 ${fmtNum(k.ecom_orders)} 笔订单`, badge: '19 平台', cls: 'ok' },
@@ -2621,6 +2650,7 @@
     renderAnalyticsFunnel();
     renderAnalyticsBreakdown();
     renderAnalyticsLeadsBreakdown();
+    if (state.lang === 'en') applyShellDomI18n('en');
   }
 
   function renderTodoListHTML(todos) {
