@@ -2285,6 +2285,7 @@ func demoSandboxAllow(r *http.Request) bool {
 		"/m/composer/api/v1/mcg/analyze",
 		"/m/composer/api/v1/creative/alchemy",
 		"/m/composer/api/v1/visual/prompt",
+		"/m/via54-socialroi-pro/api/v1/evaluate",
 		"/m/socialroi-pro/api/v1/evaluate",
 	}
 	for _, a := range allowed {
