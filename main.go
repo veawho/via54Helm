@@ -2262,9 +2262,9 @@ func (h *HubServer) Handler() http.Handler {
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		if isDemoMode() {
-			if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/m/") {
-				w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
-			}
+			// Prevent search/AI crawlers from spidering interactive sandbox HTML or inline JS API routes.
+			// Public landing page (/index/project-via54helm.html) & blog posts remain 100% indexable.
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
 			if !demoSandboxAllow(r) {
 				if r.Body != nil {
 					_, _ = io.CopyN(io.Discard, r.Body, 1<<20)

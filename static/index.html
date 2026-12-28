@@ -668,7 +668,7 @@
             <div style="display:flex;gap:8px;align-items:center;">
               <button class="btn sm" id="btn-ops-report-html">📄 打印周报 (PDF)</button>
               <button class="btn sm" id="btn-ops-report-md">⬇ 导出 MD 周报</button>
-              <a class="btn primary sm" href="./api/v1/ops/backup/download" download>⬇ 下载全量数据备份 (.tar.gz)</a>
+              <a class="btn primary sm" href="./api/v1/ops/backup/download" rel="nofollow noopener" download>⬇ 下载全量数据备份 (.tar.gz)</a>
             </div>
           </div>
           <div class="table-wrap">
@@ -714,8 +714,8 @@
               <div class="card-sub">支持批量导入线索、电商成交快照、社媒作品与品牌空间，或一键导出全量 JSON 数据包与 OpenAPI 3.1 规范</div>
             </div>
             <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
-              <a class="btn sm" id="btn-io-export-json" href="./api/v1/io/export?days=30&download=1" download>⬇ 全量 JSON 导出</a>
-              <a class="btn sm" href="./api/v1/openapi.json" target="_blank" rel="noopener">OpenAPI 3.1 ↗</a>
+              <a class="btn sm" id="btn-io-export-json" href="./api/v1/io/export?days=30&download=1" rel="nofollow noopener" download>⬇ 全量 JSON 导出</a>
+              <a class="btn sm" href="./api/v1/openapi.json" target="_blank" rel="nofollow noopener">OpenAPI 3.1 ↗</a>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:start;">
@@ -737,7 +737,7 @@
                 </select>
               </div>
               <div style="display:flex;flex-direction:column;gap:6px;">
-                <a class="btn sm" id="btn-io-tpl" href="./api/v1/io/template?target=leads" download style="justify-content:center;">⬇ 下载当前标准 CSV 模板</a>
+                <a class="btn sm" id="btn-io-tpl" href="./api/v1/io/template?target=leads" rel="nofollow noopener" download style="justify-content:center;">⬇ 下载当前标准 CSV 模板</a>
                 <label class="btn sm" style="justify-content:center;cursor:pointer;">📂 选择本地 CSV/JSON 文件<input id="io-file" type="file" accept=".csv,.json,.txt" style="display:none;" /></label>
                 <button class="btn primary sm" id="btn-io-run" style="justify-content:center;">立即校验并批量导入</button>
               </div>
@@ -3111,7 +3111,7 @@
         </div>
         <div style="display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line);">
           <button class="btn sm" data-toggle="${esc(m.id)}">${m.enabled ? '停用模块' : '启用模块'}</button>
-          <a class="btn sm" target="_blank" href="./m/${esc(m.id)}/">独立打开 ↗</a>
+          <a class="btn sm" target="_blank" rel="nofollow noopener" href="./m/${esc(m.id)}/">独立打开 ↗</a>
         </div>
       `;
       card.querySelector('[data-toggle]').onclick = async () => {
