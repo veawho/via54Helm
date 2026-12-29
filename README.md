@@ -1,4 +1,24 @@
+<!-- via54-gh-hero:start -->
 # via54Helm — 纬舵 · 可拆解全域增长与 GEO 掌舵台
+
+> Go 写的微内核网关：把撰写、分发、增长分析、线索、报表拆成可独立部署的产品线，并在同一进程里提供 RBAC、BYOK 模型网关与 SSE 推送。
+
+**核心能力**
+
+- 微内核 + 产品线拆分：hub / studio / dispatch / pulse / geo / leads / roi / mcg 可按需单独启动
+- 企业级底座：RBAC 权限模型、SSE 实时推送、BYOK 模型网关（`llm_gateway.go`）、OpenAPI 3.1 契约
+- 运维自动化：定时调度、周报、备份（`ops_automation.go`、`deploy/`）
+- 单一二进制交付：`go build` 产出 `bin/via54-helm`，另附 `Dockerfile`
+
+**快速开始**
+
+```bash
+go build -o bin/via54-helm .
+python scripts/helm_suite.py --only hub,studio,dispatch,pulse,geo,leads,roi,mcg
+```
+
+文档索引：[llms.txt](./llms.txt) · 完整说明见下方原有章节。
+<!-- via54-gh-hero:end -->
 
 <!-- via54Lab-tagline:start -->
 > **一盘棋，看清每一分钱从哪来、到哪去。**
