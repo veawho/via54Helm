@@ -406,9 +406,9 @@ def crawl_hn_and_community_live(hub_url: str, pulse_url: str, geo_url: str, sync
     bili_cnt = 0
     # 1. Hacker News Algolia public JSON API (100% free, zero auth, rock-solid)
     try:
-        q = urllib.parse.quote("llms.txt OR \"generative engine optimization\" OR \"AI search\" SEO")
+        q = urllib.parse.quote("AI search")
         st, _, raw = public_fetch(
-            f"https://hn.algolia.com/api/v1/search_by_date?query={q}&tags=story&hitsPerPage=5",
+            f"https://hn.algolia.com/api/v1/search_by_date?query={q}&tags=story&hitsPerPage=6",
             accept="application/json",
         )
         if st == 200:
