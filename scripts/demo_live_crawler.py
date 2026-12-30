@@ -231,7 +231,7 @@ def crawl_via54_site_live(
             )
 
             # 3) Record real live site telemetry in M4 Pulse + Hub WAL
-            local_post(
+            _, ing = local_post(
                 f"{pulse_url}/api/v1/engagement/ingest",
                 {
                     "brand_id": LIVE_BRAND_ID,
@@ -249,6 +249,23 @@ def crawl_via54_site_live(
                     "comments_count": 0,
                     "shares": 0,
                     "clicks": max(12, int(geo_score * 0.4)),
+                },
+            )
+            emit_live_event(
+                hub_url,
+                sync_token,
+                "engagement.synced",
+                cid,
+                {
+                    "platform": "independent_site",
+                    "title": title[:100],
+                    "views": max(120, len(raw) // 60),
+                    "likes": geo_score,
+                    "comments_count": 0,
+                    "delta_views": int(ing.get("delta_views", max(120, len(raw) // 60))),
+                    "delta_likes": int(ing.get("delta_likes", geo_score)),
+                    "delta_comments": 0,
+                    "provenance": "live_auto_crawl",
                 },
             )
             local_post(
@@ -274,10 +291,24 @@ def crawl_via54_site_live(
                 cid,
                 {
                     "platform": "independent_site",
+                    "utm_source": "independent_site",
+                    "ip_hash": f"live_{cid}",
                     "url": url,
                     "ttfb_ms": ttfb_ms,
                     "geo_score": geo_score,
-                    "source": "live_auto_crawl",
+                    "provenance": "live_auto_crawl",
+                },
+            )
+            emit_live_event(
+                hub_url,
+                sync_token,
+                "aibot.crawled",
+                cid,
+                {
+                    "bot_name": "OAI-SearchBot",
+                    "url": url,
+                    "status": status,
+                    "ttfb_ms": ttfb_ms,
                     "provenance": "live_auto_crawl",
                 },
             )
@@ -328,7 +359,7 @@ def crawl_github_public_live(hub_url: str, pulse_url: str, geo_url: str, sync_to
             total_dl += dl
             cid = f"cnt_via54_gh_{name.lower()}"
             views_est = max(stars * 42 + dl * 5 + forks * 18, 95)
-            local_post(
+            _, ing_gh = local_post(
                 f"{pulse_url}/api/v1/engagement/ingest",
                 {
                     "brand_id": LIVE_BRAND_ID,
@@ -351,13 +382,17 @@ def crawl_github_public_live(hub_url: str, pulse_url: str, geo_url: str, sync_to
             emit_live_event(
                 hub_url,
                 sync_token,
-                "social.engagement_recorded",
+                "engagement.synced",
                 cid,
                 {
                     "platform": "juejin",
+                    "title": f"[GitHub Live] {GITHUB_OWNER}/{name}",
                     "views": views_est,
                     "likes": stars,
-                    "comments": issues,
+                    "comments_count": issues,
+                    "delta_views": int(ing_gh.get("delta_views", views_est)),
+                    "delta_likes": int(ing_gh.get("delta_likes", stars)),
+                    "delta_comments": int(ing_gh.get("delta_comments", issues)),
                     "shares": forks,
                     "repo": f"{GITHUB_OWNER}/{name}",
                     "release_downloads": dl,
@@ -423,7 +458,7 @@ def crawl_hn_and_community_live(hub_url: str, pulse_url: str, geo_url: str, sync
                 item_url = f"https://news.ycombinator.com/item?id={oid}"
                 cid = f"cnt_via54_hn_{oid}"
                 views_est = max(pts * 32 + cmts * 45, 180)
-                local_post(
+                _, ing_hn = local_post(
                     f"{pulse_url}/api/v1/engagement/ingest",
                     {
                         "brand_id": LIVE_BRAND_ID,
@@ -446,13 +481,17 @@ def crawl_hn_and_community_live(hub_url: str, pulse_url: str, geo_url: str, sync
                 emit_live_event(
                     hub_url,
                     sync_token,
-                    "social.engagement_recorded",
+                    "engagement.synced",
                     cid,
                     {
                         "platform": "reddit",
+                        "title": f"[HN Live] {title[:95]}",
                         "views": views_est,
                         "likes": pts,
-                        "comments": cmts,
+                        "comments_count": cmts,
+                        "delta_views": int(ing_hn.get("delta_views", views_est)),
+                        "delta_likes": int(ing_hn.get("delta_likes", pts)),
+                        "delta_comments": int(ing_hn.get("delta_comments", cmts)),
                         "url": item_url,
                         "provenance": "live_auto_crawl",
                     },
@@ -482,7 +521,7 @@ def crawl_hn_and_community_live(hub_url: str, pulse_url: str, geo_url: str, sync
                 rev = int(row.get("review") or 0)
                 like = int(row.get("like") or max(1, fav // 2))
                 cid = f"cnt_via54_bili_{bvid}"
-                local_post(
+                _, ing_bi = local_post(
                     f"{pulse_url}/api/v1/engagement/ingest",
                     {
                         "brand_id": LIVE_BRAND_ID,
@@ -504,13 +543,17 @@ def crawl_hn_and_community_live(hub_url: str, pulse_url: str, geo_url: str, sync
                 emit_live_event(
                     hub_url,
                     sync_token,
-                    "social.engagement_recorded",
+                    "engagement.synced",
                     cid,
                     {
                         "platform": "bilibili",
+                        "title": f"[B站实时行业观测] {title[:80]}",
                         "views": max(play, 100),
                         "likes": like,
-                        "comments": rev,
+                        "comments_count": rev,
+                        "delta_views": int(ing_bi.get("delta_views", max(play, 100))),
+                        "delta_likes": int(ing_bi.get("delta_likes", like)),
+                        "delta_comments": int(ing_bi.get("delta_comments", rev)),
                         "bvid": bvid,
                         "provenance": "live_auto_crawl",
                     },
