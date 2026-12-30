@@ -2,9 +2,12 @@ package main
 
 import (
 	"bytes"
+	"crypto/subtle"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -26,6 +29,7 @@ var demoBlockedExtensions = []string{
 
 // demoBlockedReadPrefixes blocks admin, ops, config, manifest, and proprietary weight endpoints even on GET.
 var demoBlockedReadPrefixes = []string{
+	"/api/v1/internal/",
 	"/api/v1/ops/",
 	"/api/v1/rbac/",
 	"/api/v1/users",
@@ -104,9 +108,40 @@ func demoIsBlockedEndpoint(rawPath string) bool {
 	return false
 }
 
+// isDemoInternalSyncAuthorized permits ONLY direct loopback (127.0.0.1/::1) requests
+// carrying the process-local VIA54_DEMO_SYNC_TOKEN with zero reverse-proxy headers.
+// Public/Nginx traffic always has X-Forwarded-For or lacks the token and is strictly denied.
+func isDemoInternalSyncAuthorized(r *http.Request) bool {
+	tok := strings.TrimSpace(os.Getenv("VIA54_DEMO_SYNC_TOKEN"))
+	if len(tok) < 24 {
+		return false
+	}
+	if strings.TrimSpace(r.Header.Get("X-Forwarded-For")) != "" || strings.TrimSpace(r.Header.Get("X-Real-IP")) != "" {
+		return false
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err != nil {
+		host = strings.TrimSpace(r.RemoteAddr)
+	}
+	if host != "127.0.0.1" && host != "::1" {
+		return false
+	}
+	got := strings.TrimSpace(r.Header.Get("X-Via54-Internal-Sync"))
+	return len(got) == len(tok) && subtle.ConstantTimeCompare([]byte(got), []byte(tok)) == 1
+}
+
 func demoSandboxAllow(r *http.Request) bool {
 	p := r.URL.Path
-	if demoHasUnsafePath(p) || demoIsBlockedEndpoint(p) {
+	if demoHasUnsafePath(p) {
+		return false
+	}
+	if isDemoInternalSyncAuthorized(r) {
+		switch p {
+		case "/api/v1/events", "/api/v1/brands", "/api/v1/internal/reload-state", "/api/v1/modules/register":
+			return r.Method == http.MethodPost
+		}
+	}
+	if demoIsBlockedEndpoint(p) {
 		return false
 	}
 	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {

@@ -824,4 +824,31 @@ func TestDemoModeSandboxGuard(t *testing.T) {
 	if strings.Contains(enStr, "¥") || !strings.Contains(enStr, "$") {
 		t.Fatalf("expected English executive report to display USD ($) with zero ¥ symbols")
 	}
+
+	// 6. Demo internal loopback sync guard: blocks proxied/unauthenticated requests, allows loopback + token
+	t.Setenv("VIA54_DEMO_SYNC_TOKEN", "test_sync_token_0123456789abcdef")
+	// 6a. Unauthenticated reload-state -> 403
+	unauthReq, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/v1/internal/reload-state", strings.NewReader("{}"))
+	unauthResp, err := http.DefaultClient.Do(unauthReq)
+	if err != nil || unauthResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for unauth internal reload-state, got err=%v status=%v", err, unauthResp)
+	}
+	unauthResp.Body.Close()
+	// 6b. Proxied request WITH token (X-Forwarded-For set) -> MUST STILL BE 403!
+	proxReq, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/v1/internal/reload-state", strings.NewReader("{}"))
+	proxReq.Header.Set("X-Via54-Internal-Sync", "test_sync_token_0123456789abcdef")
+	proxReq.Header.Set("X-Forwarded-For", "203.0.113.10")
+	proxResp, err := http.DefaultClient.Do(proxReq)
+	if err != nil || proxResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for proxied internal reload-state, got err=%v status=%v", err, proxResp)
+	}
+	proxResp.Body.Close()
+	// 6c. Direct loopback WITH token -> 200 OK
+	okReq, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/v1/internal/reload-state", strings.NewReader("{}"))
+	okReq.Header.Set("X-Via54-Internal-Sync", "test_sync_token_0123456789abcdef")
+	okResp, err := http.DefaultClient.Do(okReq)
+	if err != nil || okResp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 for authorized loopback reload-state, got err=%v status=%v", err, okResp)
+	}
+	okResp.Body.Close()
 }

@@ -133,6 +133,28 @@ func (bs *BrandStore) saveLocked() error {
 	return os.WriteFile(bs.filePath, raw, 0o644)
 }
 
+func (bs *BrandStore) Reload() error {
+	raw, err := os.ReadFile(bs.filePath)
+	if err != nil {
+		return err
+	}
+	var list []*BrandProfile
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return err
+	}
+	bs.mu.Lock()
+	defer bs.mu.Unlock()
+	bs.brands = make(map[string]*BrandProfile, len(list))
+	bs.order = make([]string, 0, len(list))
+	for _, b := range list {
+		if b != nil && b.BrandID != "" {
+			bs.brands[b.BrandID] = b
+			bs.order = append(bs.order, b.BrandID)
+		}
+	}
+	return nil
+}
+
 func (bs *BrandStore) List() []*BrandProfile {
 	bs.mu.RLock()
 	defer bs.mu.RUnlock()

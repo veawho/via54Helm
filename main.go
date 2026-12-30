@@ -274,6 +274,38 @@ func (h *HubServer) loadState() error {
 	return sc.Err()
 }
 
+func (h *HubServer) reloadState() (int, error) {
+	events := make([]AttributionEvent, 0, 256)
+	var seq int64
+	if f, err := os.Open(h.walPath()); err == nil {
+		defer f.Close()
+		sc := bufio.NewScanner(f)
+		sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+		for sc.Scan() {
+			line := strings.TrimSpace(sc.Text())
+			if line == "" {
+				continue
+			}
+			var ev AttributionEvent
+			if err := json.Unmarshal([]byte(line), &ev); err == nil {
+				events = append(events, ev)
+				seq++
+			}
+		}
+		if err := sc.Err(); err != nil {
+			return 0, err
+		}
+	} else if !os.IsNotExist(err) {
+		return 0, err
+	}
+	_ = h.brands.Reload()
+	h.mu.Lock()
+	h.events = events
+	h.eventSeq = seq
+	h.mu.Unlock()
+	return len(events), nil
+}
+
 func (h *HubServer) saveRegistryLocked() error {
 	list := make([]*RegisteredModule, 0, len(h.modules))
 	for _, m := range h.modules {
@@ -1394,6 +1426,23 @@ func (h *HubServer) Handler() http.Handler {
 			"events":        evCount,
 			"time_utc":      time.Now().UTC().Format(time.RFC3339),
 		})
+	})
+
+	mux.HandleFunc("/api/v1/internal/reload-state", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST required"})
+			return
+		}
+		if isDemoMode() && !isDemoInternalSyncAuthorized(r) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
+			return
+		}
+		cnt, err := h.reloadState()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]interface{}{"ok": true, "events_reloaded": cnt, "brands_count": len(h.brands.List())})
 	})
 
 	mux.HandleFunc("/api/v1/ecosystem/status", func(w http.ResponseWriter, r *http.Request) {

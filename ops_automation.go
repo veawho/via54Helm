@@ -309,7 +309,14 @@ func (se *SchedulerEngine) RunJobNow(id, actor string) (*ScheduledJob, error) {
 			status = "warn"
 			summary = fmt.Sprintf("M2 排期巡检未完成: %v (HTTP %d)", err, code)
 		} else {
-			summary = fmt.Sprintf("M2 排期巡检完成 · 触发 %v 条到期工单", out["processed"])
+			cnt := out["promoted_count"]
+			if cnt == nil {
+				cnt = out["processed"]
+			}
+			if cnt == nil {
+				cnt = 0
+			}
+			summary = fmt.Sprintf("M2 排期巡检完成 · 触发 %v 条到期工单", cnt)
 		}
 	case "social_collector_poll":
 		code, out, err := se.postModuleJSON("pulse-analytics", "/api/v1/collector/poll", []byte(`{"limit":12}`))
@@ -317,7 +324,14 @@ func (se *SchedulerEngine) RunJobNow(id, actor string) (*ScheduledJob, error) {
 			status = "warn"
 			summary = fmt.Sprintf("M4 社媒采集未完成: %v (HTTP %d)", err, code)
 		} else {
-			summary = fmt.Sprintf("M4 社媒巡检完成 · 已采集 %v 条帖子增量", out["polled"])
+			cnt := out["polled_count"]
+			if cnt == nil {
+				cnt = out["polled"]
+			}
+			if cnt == nil {
+				cnt = 0
+			}
+			summary = fmt.Sprintf("M4 社媒巡检完成 · 已采集 %v 条帖子增量", cnt)
 		}
 	case "geo_drift_ntfy_guard":
 		st := se.hub.fetchModuleJSON("geo-lab", "/api/v1/mcg/status")
