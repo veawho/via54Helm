@@ -598,7 +598,7 @@ func (h *HubServer) GenerateExecutiveReportWithLang(days int, brandID, format, l
 			}
 			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | %s |\n", it["title"], it["visits"], it["geo_cited_count"], it["leads"], fmtMoneyReport(it["revenue_rmb"], true)))
 		}
-		md.WriteString("\n---\n*Generated automatically by via54Helm v3.0 · via54MCG Core v1.0 Attribution Event Spine.*\n")
+		md.WriteString("\n---\n*Generated automatically by via54Helm v3.0 · via54MCG Core v1.1 Attribution Event Spine.*\n")
 	} else {
 		md.WriteString(fmt.Sprintf("# via54Helm 纬舵 · 全域增长与 GEO 经营复盘报告\n\n"))
 		md.WriteString(fmt.Sprintf("- **统计周期**：近 %d 天（生成时间：%s）\n", days, nowStr))
@@ -628,7 +628,7 @@ func (h *HubServer) GenerateExecutiveReportWithLang(days int, brandID, format, l
 			}
 			md.WriteString(fmt.Sprintf("| %v | %v | %v | %v | ¥%.0f |\n", it["title"], it["visits"], it["geo_cited_count"], it["leads"], toFloat64(it["revenue_rmb"])))
 		}
-		md.WriteString("\n---\n*本报告由 via54Helm v3.0 · via54MCG Core v1.0 自动聚合真实归因事件流生成。*\n")
+		md.WriteString("\n---\n*本报告由 via54Helm v3.0 · via54MCG Core v1.1 自动聚合真实归因事件流生成。*\n")
 	}
 
 	if strings.ToLower(format) == "html" {
@@ -999,7 +999,7 @@ td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
 		tr("内容标题", "Title"), tr("真人访客", "Visits"), tr("AI 引用", "AI Cited"), tr("客户线索", "Leads"), tr("归因营收", "Revenue"),
 		itemRows.String(),
 		tr("五、下 7 天经营与 GEO 优先行动清单（数据自动推导）", "5. Next 7-Day Strategic Growth & GEO Action Plan"), actions.String(),
-		tr("via54Helm v3.0 · via54MCG Core v1.0 实时归因总线", "via54Helm v3.0 · via54MCG Core v1.0 Attribution Spine"),
+		tr("via54Helm v3.0 · via54MCG Core v1.1 实时归因总线", "via54Helm v3.0 · via54MCG Core v1.1 Attribution Spine"),
 		tr("严格基于真实采集数据生成 · 零硬编码伪造数据", "Generated strictly from real captured telemetry · USD FX: 1 USD = 7.20 CNY"),
 	)
 }

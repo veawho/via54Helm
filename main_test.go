@@ -389,7 +389,7 @@ func TestEcosystemStatusAndBrandSVG(t *testing.T) {
 	ts := httptest.NewServer(hub.Handler())
 	defer ts.Close()
 
-	// 1. /health reports v2.0.0 with mcg_core v1.0.0
+	// 1. /health reports v3.0.0 with mcg_core v1.1.0
 	hr, err := http.Get(ts.URL + "/health")
 	if err != nil || hr.StatusCode != http.StatusOK {
 		t.Fatalf("health failed: err=%v", err)
@@ -397,8 +397,8 @@ func TestEcosystemStatusAndBrandSVG(t *testing.T) {
 	var hd map[string]interface{}
 	_ = json.NewDecoder(hr.Body).Decode(&hd)
 	hr.Body.Close()
-	if hd["version"] != "3.0.0" || hd["mcg_core"] != "1.0.0" {
-		t.Fatalf("expected version 3.0.0 / mcg_core 1.0.0, got %v / %v", hd["version"], hd["mcg_core"])
+	if hd["version"] != "3.0.0" || hd["mcg_core"] != "1.1.0" {
+		t.Fatalf("expected version 3.0.0 / mcg_core 1.1.0, got %v / %v", hd["version"], hd["mcg_core"])
 	}
 
 	// 2. /favicon.svg, /favicon.ico & /via54-helm.svg serve authentic via54Helm optical helm SVG

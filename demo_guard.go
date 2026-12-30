@@ -167,7 +167,7 @@ func demoSanitizeModules(list []*RegisteredModule) []*RegisteredModule {
 func demoEcosystemStatus() map[string]interface{} {
 	items := []EcosystemIntegration{
 		{
-			ID: "via54-mcg", Name: "via54MCG Core v1.0", Category: "Core Algorithm Engine",
+			ID: "via54-mcg", Name: "via54MCG Core v1.1", Category: "Core Algorithm Engine",
 			Status: "connected", StatusLabel: "Sandbox Active",
 			Endpoint: "sandbox://mcg-engine",
 			Detail:   "6D media psychology + 14-platform scoring running server-side (weights & calibration protected).",

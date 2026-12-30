@@ -145,10 +145,10 @@
         <div id="ov-onboarding-card" class="card onboard-card hidden"></div>
         <div class="kpi-grid kpi-grid-6" id="ov-kpis" data-ov-block="kpis"></div>
 
-        <!-- v3.0 via54MCG Core v1.0 算法健康与四层更新节律条 -->
+        <!-- v3.0 via54MCG Core v1.1 算法健康与四层更新节律条 -->
         <div id="ov-mcg-strip" data-ov-block="mcg_strip" class="card mcg-strip">
           <div class="mcg-strip-left">
-            <span class="badge info mono" id="ov-mcg-ver">MCG Core v1.0.0</span>
+            <span class="badge info mono" id="ov-mcg-ver">MCG Core v1.1.0</span>
             <strong>传播心理学 6 维 × 14 平台算法 × GEO</strong>
             <span class="card-sub" id="ov-mcg-anchor">锚定 2024–2026 顶会与官方工程论文</span>
           </div>
@@ -2148,7 +2148,7 @@
       const pillsEl = document.getElementById('ov-mcg-cadence-pills');
       if (verEl) {
         const shaTag = st.weights_sha256 && st.weights_sha256 !== 'demo-protected' ? ` · #${st.weights_sha256}` : '';
-        verEl.textContent = `MCG v${st.algo_version || '1.0.0'} · ${st.overall_status || 'FRESH'}${shaTag}`;
+        verEl.textContent = `MCG v${st.algo_version || '1.1.0'} · ${st.overall_status || 'FRESH'}${shaTag}`;
         verEl.className = `badge mono ${st.overall_status === 'FRESH' ? 'ok' : (st.overall_status === 'DRIFT_ALERT' ? 'err' : 'warn')}`;
       }
       if (ancEl) {

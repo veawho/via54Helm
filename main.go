@@ -1386,7 +1386,7 @@ func (h *HubServer) Handler() http.Handler {
 			"status":        "ok",
 			"service":       "via54-helm-core",
 			"version":       "3.0.0",
-			"mcg_core":      "1.0.0",
+			"mcg_core":      "1.1.0",
 			"llm_mode":      h.llm.PublicState()["active_mode"],
 			"auth_enforced": h.apiToken != "",
 			"demo_mode":     isDemoMode(),
@@ -1414,7 +1414,7 @@ func (h *HubServer) Handler() http.Handler {
 			body.Title = "via54Helm 实时推送测试"
 		}
 		if strings.TrimSpace(body.Message) == "" {
-			body.Message = "来自 via54Helm v3.0 (MCG Core v1.0) 的连通性测试消息：高意向线索与算法漂移预警通道已就绪。"
+			body.Message = "来自 via54Helm v3.0 (MCG Core v1.1) 的连通性测试消息：高意向线索与算法漂移预警通道已就绪。"
 		}
 		ok, detail := h.SendNtfyAlert(body.Title, body.Message, "default")
 		if !ok {
