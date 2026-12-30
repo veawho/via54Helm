@@ -26,14 +26,18 @@ def main():
         procs.append(subprocess.Popen([str(hub_bin), "-host", "127.0.0.1", "-port", "8100", "-data-dir", str(data / "hub")]))
         time.sleep(0.8)
     hub_url = "http://127.0.0.1:8100" if "hub" in want else ""
+    def _svc(rel_monorepo: str, sibling: str) -> str:
+        local = HELM / rel_monorepo
+        return str(local if local.is_file() else (PARENT / sibling))
+
     specs = [
-        ("studio",   [sys.executable, str(PARENT / "via54HelmStudio" / "composer" / "server.py"), "--port", "8101", "--db", str(data / "composer.db"), "--hub-url", hub_url]),
-        ("dispatch", [sys.executable, str(PARENT / "via54HelmStudio" / "dispatch" / "server.py"), "--port", "8102", "--db", str(data / "dispatch.db"), "--hub-url", hub_url]),
-        ("leads",    [sys.executable, str(PARENT / "via54HelmPulse"  / "leads"    / "server.py"), "--port", "8105", "--db", str(data / "leads.db"),    "--hub-url", hub_url]),
-        ("pulse",    [sys.executable, str(PARENT / "via54HelmPulse"  / "pulse"    / "server.py"), "--port", "8103", "--db", str(data / "pulse.db"),    "--hub-url", hub_url, "--leads-url", "http://127.0.0.1:8105"]),
-        ("geo",      [sys.executable, str(PARENT / "via54HelmGEO"    / "server.py"),              "--port", "8104", "--db", str(data / "geo_lab.db"),  "--hub-url", hub_url]),
-        ("roi",      [sys.executable, str(HELM / "bridges" / "socialroi-pro" / "server.py"),      "--port", "8106", "--socialroi-dir", args.socialroi_dir, "--hub-url", hub_url]),
-        ("mcg",      [sys.executable, str(PARENT / "via54MCG"        / "server.py"),              "--port", "8107", "--db", str(data / "mcg_engine.db"), "--hub-url", hub_url]),
+        ("studio",   [sys.executable, _svc("services/studio/composer/server.py", "via54HelmStudio/composer/server.py"), "--port", "8101", "--db", str(data / "composer.db"), "--hub-url", hub_url]),
+        ("dispatch", [sys.executable, _svc("services/studio/dispatch/server.py", "via54HelmStudio/dispatch/server.py"), "--port", "8102", "--db", str(data / "dispatch.db"), "--hub-url", hub_url]),
+        ("leads",    [sys.executable, _svc("services/pulse/leads/server.py",     "via54HelmPulse/leads/server.py"),     "--port", "8105", "--db", str(data / "leads.db"),    "--hub-url", hub_url]),
+        ("pulse",    [sys.executable, _svc("services/pulse/pulse/server.py",     "via54HelmPulse/pulse/server.py"),     "--port", "8103", "--db", str(data / "pulse.db"),    "--hub-url", hub_url, "--leads-url", "http://127.0.0.1:8105"]),
+        ("geo",      [sys.executable, _svc("geo_radar/server.py",                "via54MCG/geo_radar/server.py"),         "--port", "8104", "--db", str(data / "geo_lab.db"),  "--hub-url", hub_url]),
+        ("roi",      [sys.executable, str(HELM / "bridges" / "socialroi-pro" / "server.py"),                              "--port", "8106", "--socialroi-dir", args.socialroi_dir, "--hub-url", hub_url]),
+        ("mcg",      [sys.executable, str(PARENT / "via54MCG" / "server.py"),                                             "--port", "8107", "--db", str(data / "mcg_engine.db"), "--hub-url", hub_url]),
     ]
     for name, cmd in specs:
         if name in want and Path(cmd[1]).exists():
