@@ -1,34 +1,28 @@
-# via54Helm
+# via54Helm (纬舵)
 
-> Go 写的微内核网关：把撰写、分发、增长分析、线索、报表拆成可独立部署的产品线，并在同一进程内提供 RBAC、BYOK 模型网关与 SSE 推送。
+> Unified Open-Core Go BFF growth, multi-channel attribution, and AI GEO control plane. Consolidates the formerly standalone `via54HelmStudio` (`services/studio`) and `via54HelmPulse` (`services/pulse`) services into a single monorepo.
 
-## 核心文档
-- [README.md](README.md)：产品线全景、构建与启动
-- [CLAUDE.md](CLAUDE.md)：仓库工程约定
-- `specs/`：接口与行为规格
-- `design-system/`：界面设计系统
-- `deploy/`：部署资产
+## License
 
-## 关键文件路径
-- `main.go`：进程入口与路由装配
-- `rbac.go`：权限模型
-- `llm_gateway.go`：BYOK 模型网关
-- `workspace_bff.go`：工作台 BFF
-- `ops_automation.go`：定时调度、周报、备份等运维自动化
-- `ecosystem.go`：产品线注册与生态协作
-- `brands.go`：多品牌配置
-- `data_io.go`：数据读写
-- `demo_guard.go`：演示态保护
-- `main_test.go`：测试
-- `go.mod`：Go 模块定义
-- `Dockerfile`：容器构建
-- `scripts/helm_suite.py`：产品线批量启动
-- `bin/`：构建输出
-- `static/`：静态资源
-- `bridges/`：外部桥接
+Dual-licensed: choose either **MIT License** (`LICENSE`, default) or `LicenseRef-via54Lab-SAL-Permissive-NoClaudeCode-1.0` (`LICENSE-SAL`).
 
-## 快速开始
+## Architecture & Services
+
+- **Go BFF Control Plane (`:8100`)**: Single-binary Go microkernel (`main.go`, `rbac.go`, `llm_gateway.go`, `ops_automation.go`, `data_io.go`) with 6-role RBAC, BYOK LLM gateway, SSE event stream, OpenAPI 3.1 contract, and module registry.
+- **`services/studio/` (`:8101` composer, `:8102` dispatch)**: 14-platform Markdown composer, approval workflow, official API dispatcher, and Chrome MV3 relay extension (merged from archived `via54HelmStudio`).
+- **`services/pulse/` (`:8103` pulse, `:8105` leads)**: Zero-credential `pulse.js` attribution SDK, shortlink/QR tracking, 19-platform e-commerce webhook receiver, and 5-stage lead CRM (merged from archived `via54HelmPulse`).
+- **`bridges/socialroi-pro/` (`:8106`)**: Read-only bridge to external ROI & Walk-Forward calibration service.
+- **Companion Services**: GEO Lab (`:8104`) and MCG Psychology & GEO Radar (`:8107`, hosted in `via54MCG`).
+
+## Quick Start
+
 ```bash
 go build -o bin/via54-helm .
 python scripts/helm_suite.py --only hub,studio,dispatch,pulse,geo,leads,roi,mcg
 ```
+
+## Key Docs
+
+- `README.md` — Product suite architecture and quick start
+- `deploy/nas/ensure_helm.sh` — NAS deployment launcher pointing to unified `services/studio` and `services/pulse`
+- `LICENSE` / `LICENSE-SAL` — Dual-license terms

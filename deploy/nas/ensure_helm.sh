@@ -42,10 +42,10 @@ start_if_down() {
 }
 
 start_if_down "helm-core"           8100 "$HELM/bin/via54-helm-linux-amd64" -host 0.0.0.0 -port 8100 -data-dir "$DATA/hub"
-start_if_down "helm-studio"         8101 "$PY" "$SUITE/via54HelmStudio/composer/server.py" --host 127.0.0.1 --port 8101 --db "$DATA/composer.db" --hub-url http://127.0.0.1:8100
-start_if_down "helm-dispatch"       8102 "$PY" "$SUITE/via54HelmStudio/dispatch/server.py" --host 127.0.0.1 --port 8102 --db "$DATA/dispatch.db" --hub-url http://127.0.0.1:8100
-start_if_down "helm-leads"          8105 "$PY" "$SUITE/via54HelmPulse/leads/server.py"     --host 127.0.0.1 --port 8105 --db "$DATA/leads.db"    --hub-url http://127.0.0.1:8100
-start_if_down "helm-pulse"          8103 "$PY" "$SUITE/via54HelmPulse/pulse/server.py"     --host 127.0.0.1 --port 8103 --db "$DATA/pulse.db"    --hub-url http://127.0.0.1:8100 --leads-url http://127.0.0.1:8105
+start_if_down "helm-studio"         8101 "$PY" "$HELM/services/studio/composer/server.py" --host 127.0.0.1 --port 8101 --db "$DATA/composer.db" --hub-url http://127.0.0.1:8100
+start_if_down "helm-dispatch"       8102 "$PY" "$HELM/services/studio/dispatch/server.py" --host 127.0.0.1 --port 8102 --db "$DATA/dispatch.db" --hub-url http://127.0.0.1:8100
+start_if_down "helm-leads"          8105 "$PY" "$HELM/services/pulse/leads/server.py"     --host 127.0.0.1 --port 8105 --db "$DATA/leads.db"    --hub-url http://127.0.0.1:8100
+start_if_down "helm-pulse"          8103 "$PY" "$HELM/services/pulse/pulse/server.py"     --host 127.0.0.1 --port 8103 --db "$DATA/pulse.db"    --hub-url http://127.0.0.1:8100 --leads-url http://127.0.0.1:8105
 start_if_down "helm-geo"            8104 "$PY" "$SUITE/via54HelmGEO/server.py"             --host 127.0.0.1 --port 8104 --db "$DATA/geo_lab.db"  --hub-url http://127.0.0.1:8100
 start_if_down "helm-socialroi-pro"  8106 "$PY" "$HELM/bridges/socialroi-pro/server.py"     --host 127.0.0.1 --port 8106 --socialroi-dir "$SOCIALROI_RO" --hub-url http://127.0.0.1:8100
 start_if_down "via54-mcg"           8107 "$PY" "$SUITE/via54MCG/server.py"                 --host 127.0.0.1 --port 8107 --db "$DATA/mcg_engine.db" --hub-url http://127.0.0.1:8100
