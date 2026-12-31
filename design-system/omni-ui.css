@@ -35,9 +35,10 @@
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.09);
   --radius: 16px;
   --radius-sm: 10px;
-  --font-display: "SF Pro Display", "Segoe UI Variable Display", "Space Grotesk", "Inter", "PingFang SC", "Microsoft YaHei UI", sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+  --font-display: "via54 Space Grotesk", "via54 Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-sans: "via54 Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-mono: "via54 JetBrains Mono", "Maple Mono", "JetBrains Mono", "SF Mono", "Cascadia Code", "Noto Sans SC", ui-monospace, Consolas, monospace;
 }
 
 [data-theme="dark"] {
